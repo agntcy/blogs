@@ -159,10 +159,14 @@ function render() {
 Object.keys(S).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = S[k].label; b.dataset.k = k; b.onclick = () => { cur = k; render(); }; $('tabs').appendChild(b); });
 $('replay').onclick = render;
 render();
-// Report the page height to the blog post, which resizes its iframe to fit.
-function reportHeight() {
-  try { window.parent.postMessage({ shadiKyvvuReplayHeight: document.body.offsetHeight }, '*'); } catch (e) {}
-}
+// Report height to the blog post, and follow its theme. Same origin as the post.
+var PARENT_ORIGIN = window.location.origin;
+function post(m) { try { window.parent.postMessage(m, PARENT_ORIGIN); } catch (e) {} }
+function reportHeight() { post({ shadiKyvvuReplayHeight: document.body.offsetHeight }); }
+window.addEventListener('message', function (e) {
+  if (e.origin !== PARENT_ORIGIN || !e.data || !e.data.shadiKyvvuReplayTheme) return;
+  document.documentElement.setAttribute('data-theme', e.data.shadiKyvvuReplayTheme);
+});
 if (window.ResizeObserver) { new ResizeObserver(reportHeight).observe(document.body); }
-window.addEventListener('load', reportHeight);
+window.addEventListener('load', function () { reportHeight(); post({ shadiKyvvuReplayReady: true }); });
 </script></body></html>

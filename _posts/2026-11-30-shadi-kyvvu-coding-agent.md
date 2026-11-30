@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Running a reference monitor inside SHADI"
-date: 2026-11-17 07:00:00 +0000
+date: 2026-11-30 07:00:00 +0000
 author: Maurits Kaptein
 author_url: https://github.com/MKaptein
 categories: technical
@@ -133,12 +133,23 @@ The replay shows four runs of the agent step by step, with the record Kyvvu wrot
   <iframe id="shadi-kyvvu-replay" src="{{ '/presentations/shadi-kyvvu-demo/replay/' | relative_url }}" title="SHADI and Kyvvu scenario replay" style="display: block; width: 100%; height: 900px; border: 0;" loading="lazy"></iframe>
 </div>
 <script>
-  window.addEventListener('message', function (e) {
+  (function () {
     var f = document.getElementById('shadi-kyvvu-replay');
-    if (f && e.source === f.contentWindow && e.data && e.data.shadiKyvvuReplayHeight) {
-      f.style.height = (e.data.shadiKyvvuReplayHeight + 4) + 'px';
+    if (!f) return;
+    function sendTheme() {
+      var t = document.documentElement.getAttribute('data-theme');
+      try { f.contentWindow.postMessage({ shadiKyvvuReplayTheme: t }, window.location.origin); } catch (e) {}
     }
-  });
+    window.addEventListener('message', function (e) {
+      if (e.origin !== window.location.origin || e.source !== f.contentWindow || !e.data) return;
+      if (e.data.shadiKyvvuReplayHeight) {
+        f.style.height = (e.data.shadiKyvvuReplayHeight + 4) + 'px';
+      }
+      if (e.data.shadiKyvvuReplayReady) sendTheme();
+    });
+    new MutationObserver(sendTheme).observe(document.documentElement,
+      { attributes: true, attributeFilter: ['data-theme'] });
+  })();
 </script>
 
 The table below summarizes the various scenarios:
@@ -303,6 +314,8 @@ With a reference monitor, the harness can stay general and the rule can live out
 We ran a mock-up of a coding agent under two checks. A reference monitor (`kyvvu-engine`) decided on each step given the steps before it, and refused to run code that was not approved. The SHADI sandbox bounded what the agent and its generated code could reach, and protected the reference monitor and its policy, which a reference monitor cannot do for itself. In production the same two checks apply, with path dependent rules for the cases a sandbox alone cannot separate.
 
 The example is public and runs in a few minutes; the commands are under [Run it yourself](#run-it-yourself). We welcome corrections and questions as issues on the [demo repository](https://github.com/Kyvvu/shadi-kyvvu-demo). Thanks to Luca Muscariello and the SHADI team for SHADI, which made this demo easy to build.
+
+*Disclosure: I am co-founder and CTO of Kyvvu, which builds one of the two components described here. SHADI is an AGNTCY project.*
 
 Thanks for taking the time to read this!
 
