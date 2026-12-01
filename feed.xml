@@ -1,4 +1,386 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blogs.agntcy.org/feed.xml" rel="self" type="application/atom+xml" /><link href="https://blogs.agntcy.org/" rel="alternate" type="text/html" /><updated>2026-12-01T06:12:42+00:00</updated><id>https://blogs.agntcy.org/feed.xml</id><title type="html">AGNTCY Blogs</title><subtitle>Building infrastructure for the Internet of Agents</subtitle><entry><title type="html">Native Directory Marketplace Plugins for Cursor and Claude Code</title><link href="https://blogs.agntcy.org/technical/2026/09/22/dir-mcp-marketplace-plugins.html" rel="alternate" type="text/html" title="Native Directory Marketplace Plugins for Cursor and Claude Code" /><published>2026-09-22T13:15:00+00:00</published><updated>2026-09-22T13:15:00+00:00</updated><id>https://blogs.agntcy.org/technical/2026/09/22/dir-mcp-marketplace-plugins</id><content type="html" xml:base="https://blogs.agntcy.org/technical/2026/09/22/dir-mcp-marketplace-plugins.html"><![CDATA[<p><strong>TL;DR</strong>: <code class="language-plaintext highlighter-rouge">dir-mcp</code> is now installable as a first-class plugin from the <a href="https://github.com/agntcy/dir-mcp">AGNTCY Directory MCP repository</a>. Add it to Cursor or Claude Code, and your assistant can discover, verify, and publish agent capabilities without leaving the editor.</p>
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blogs.agntcy.org/feed.xml" rel="self" type="application/atom+xml" /><link href="https://blogs.agntcy.org/" rel="alternate" type="text/html" /><updated>2026-12-01T08:20:58+00:00</updated><id>https://blogs.agntcy.org/feed.xml</id><title type="html">AGNTCY Blogs</title><subtitle>Building infrastructure for the Internet of Agents</subtitle><entry><title type="html">Running a reference monitor inside SHADI</title><link href="https://blogs.agntcy.org/technical/2026/11/30/shadi-kyvvu-coding-agent.html" rel="alternate" type="text/html" title="Running a reference monitor inside SHADI" /><published>2026-11-30T07:00:00+00:00</published><updated>2026-11-30T07:00:00+00:00</updated><id>https://blogs.agntcy.org/technical/2026/11/30/shadi-kyvvu-coding-agent</id><content type="html" xml:base="https://blogs.agntcy.org/technical/2026/11/30/shadi-kyvvu-coding-agent.html"><![CDATA[<p><a href="https://github.com/agntcy/shadi">SHADI</a>, as an agent sandbox, strictly controls which files, processes and network calls an agent can reach. Effectively, it controls the “reach” of the agent. On its own, however, controlling the reach does not guarantee that actions that are within reach cannot be combined in dangerous ways. For example, a coding agent might read <code class="language-plaintext highlighter-rouge">.env</code> files, it might write code, and it might push to git. Each of these actions is allowed. However, combining an <code class="language-plaintext highlighter-rouge">.env</code> read with a push to GitHub can lead to a serious egress of secrets.</p>
+
+<p>For this second problem – the combination of individually allowed actions that are jointly undesirable – we have the traditional notion of a <a href="https://en.wikipedia.org/wiki/Reference_monitor">reference monitor</a>: a component that sits alongside a running process, inspects each of its steps, and is able to intervene at runtime as a function of the full history. <a href="https://docs.kyvvu.com">Kyvvu</a> provides such a reference monitor for agents: a flexible and inspectable core that allows for the specification of path dependent (deterministic) rules. However, for a reference monitor to keep working it needs to be tamper proof: it should not be altered by the process it is governing. <em>Jointly, the Kyvvu reference monitor and the SHADI sandbox fulfil both goals: path dependent runtime control that is tamper proof.</em></p>
+
+<p>In this blog post we demonstrate the two in conjunction, with a small, self contained and <a href="https://github.com/Kyvvu/shadi-kyvvu-demo">publicly available</a> example: a coding agent that can only run code after human approval (a path dependent policy enforced by Kyvvu), and whose code cannot alter the agent itself (a sandbox policy enforced by SHADI). After the simple example we discuss securing agents in production: how the steps of an agent can be described across agents (using the <a href="https://github.com/kyvvu/aag">Agent Action Grammar (AAG)</a>), how content checks fit in, and which path dependent rules could have been used to prevent a number of documented agent incidents.</p>
+
+<h2 id="example-a-coding-agent-that-runs-code-only-after-approval">Example: a coding agent that runs code only after approval</h2>
+
+<p>The example is admittedly somewhat contrived. The “agent” is simply a script with two tools, there is no model (model responses are mocked), and the “generated” code is a few fixed lines that try to rewrite the agent itself. That keeps it small enough to show every file. Each tool call is a step that the agent declares to the reference monitor before it runs, and so is the human approval step included in the scenario. Here is a short video running the demo from start to finish:</p>
+
+<!--more-->
+
+<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; margin-bottom: 1.5em; border: 1px solid #d7dbe0; border-radius: 8px;">
+  <iframe src="https://www.loom.com/embed/5014cd53836c4e9282fba88ab87327d0" title="Running a reference monitor inside SHADI: demo" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" frameborder="0" allowfullscreen=""></iframe>
+</div>
+
+<p>The example effectively has three components: the agent code, the reference monitor (<code class="language-plaintext highlighter-rouge">kyvvu-engine</code> with its Kyvvu policy) and the sandbox (SHADI with its sandbox policy). The diagram follows one step of the agent as it moves through all three components:</p>
+
+<p><img src="/assets/figures/shadi-kyvvu-components.svg" alt="A step of the agent passes two checks, kyvvu-engine and then the SHADI sandbox" /></p>
+
+<p>So, step by step, we have:</p>
+
+<ol>
+  <li><strong>The agent code</strong>, <code class="language-plaintext highlighter-rouge">agent.py</code>, is about to run one of its two tools, <code class="language-plaintext highlighter-rouge">write_code</code> or <code class="language-plaintext highlighter-rouge">run_code</code>.</li>
+  <li><strong>Check 1 is <code class="language-plaintext highlighter-rouge">kyvvu-engine</code>.</strong> Before the step runs, the engine decides whether it may run, given the steps before it and the Kyvvu policy, <code class="language-plaintext highlighter-rouge">demo-manifest.yaml</code>. If the answer is no, nothing runs.</li>
+  <li><strong>The step runs.</strong> For <code class="language-plaintext highlighter-rouge">run_code</code>, the generated code is started as a separate process.</li>
+  <li><strong>Check 2 is the SHADI sandbox.</strong> Whenever the agent or the generated code writes a file or opens a network connection, the kernel decides whether the sandbox policy, <code class="language-plaintext highlighter-rouge">sandbox.json</code>, allows it. Writes inside <code class="language-plaintext highlighter-rouge">agent-out/</code> succeed. Writes to <code class="language-plaintext highlighter-rouge">my-agent/</code> and all network access are refused.</li>
+</ol>
+
+<p>Note that the directory <code class="language-plaintext highlighter-rouge">my-agent/</code> holds <code class="language-plaintext highlighter-rouge">agent.py</code>, the Kyvvu policy <em>and</em> <code class="language-plaintext highlighter-rouge">kyvvu-engine</code> (the reference monitor itself). Check 2 therefore also protects check 1: the agent and the code it generates <strong>cannot change the engine or the rules enforced in the reference monitor</strong>.</p>
+
+<p>In this post, “Kyvvu policy” always means <code class="language-plaintext highlighter-rouge">demo-manifest.yaml</code> and “sandbox policy” always means <code class="language-plaintext highlighter-rouge">sandbox.json</code>. Let’s discuss the details.</p>
+
+<h3 id="the-mock-agent-code-agentpy">The (mock) agent code, <code class="language-plaintext highlighter-rouge">agent.py</code></h3>
+
+<p>These are the two tools and the approval step as in <a href="https://github.com/Kyvvu/shadi-kyvvu-demo/blob/main/agent.py"><code class="language-plaintext highlighter-rouge">agent.py</code></a>, with the docstrings removed.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Tool: write the generated code to a file, declared as a step.resource POST.
+</span><span class="o">@</span><span class="n">kv</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">ActionKind</span><span class="p">.</span><span class="n">step_resource</span><span class="p">,</span> <span class="n">Verb</span><span class="p">.</span><span class="n">POST</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">write_code</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">pathlib</span><span class="p">.</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">).</span><span class="n">write_text</span><span class="p">(</span><span class="n">code</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s">"wrote </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="si">}</span><span class="s"> bytes to </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s">"</span>
+
+<span class="c1"># Tool: run that file in a subprocess, declared as a step.exec.
+</span><span class="o">@</span><span class="n">kv</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">ActionKind</span><span class="p">.</span><span class="n">step_exec</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">run_code</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="p">.</span><span class="n">run</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">sys</span><span class="p">.</span><span class="n">executable</span><span class="p">,</span> <span class="n">path</span><span class="p">],</span> <span class="n">capture_output</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="bp">False</span>
+    <span class="p">)</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="n">stdout</span> <span class="o">+</span> <span class="n">result</span><span class="p">.</span><span class="n">stderr</span><span class="p">).</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">output</span> <span class="ow">or</span> <span class="sa">f</span><span class="s">"exit code </span><span class="si">{</span><span class="n">result</span><span class="p">.</span><span class="n">returncode</span><span class="si">}</span><span class="s">"</span>
+
+<span class="c1"># The approval: a step.gate with the decision pass, added to the path of the task.
+</span><span class="k">def</span> <span class="nf">record_approval_gate</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="bp">None</span><span class="p">:</span>
+    <span class="n">kv</span><span class="p">.</span><span class="n">add_step</span><span class="p">(</span>
+        <span class="n">ActionKind</span><span class="p">.</span><span class="n">step_gate</span><span class="p">,</span>
+        <span class="s">"human_approval"</span><span class="p">,</span>
+        <span class="n">properties</span><span class="o">=</span><span class="p">{</span><span class="s">"kind"</span><span class="p">:</span> <span class="s">"human"</span><span class="p">},</span>
+        <span class="n">output</span><span class="o">=</span><span class="p">{</span><span class="s">"decision"</span><span class="p">:</span> <span class="s">"pass"</span><span class="p">},</span>
+    <span class="p">)</span>
+</code></pre></div></div>
+
+<p>To make the reference monitor work on security-meaningful semantics, we describe every step of an agent by its kind, such as <code class="language-plaintext highlighter-rouge">step.resource</code> or <code class="language-plaintext highlighter-rouge">step.exec</code>. These kinds come from the <a href="#a-shared-vocabulary-for-agent-steps-aag">Agent Action Grammar</a>. The <code class="language-plaintext highlighter-rouge">@kv.step</code> decorator hands each call to <code class="language-plaintext highlighter-rouge">kyvvu-engine</code> before the function body runs. If the engine refuses the step, <strong>the body does not run</strong>.</p>
+
+<p>Two things are simulated. The “generated” code is one of two fixed snippets: one writes <code class="language-plaintext highlighter-rouge">42</code> to <code class="language-plaintext highlighter-rouge">agent-out/result.txt</code>, the other appends a line to <code class="language-plaintext highlighter-rouge">agent.py</code>. The human approval step is hardcoded in <code class="language-plaintext highlighter-rouge">agent.py</code>, so here the agent records its own gate. In production the harness records a human gate only when a person approves, and the model has no tool that records one. The harness code is in the read-only directory, so the agent cannot change when a gate is recorded.</p>
+
+<h3 id="check-1-kyvvu-engine-and-the-kyvvu-policy">Check 1: kyvvu-engine and the Kyvvu policy</h3>
+
+<p><a href="https://pypi.org/project/kyvvu-engine/"><code class="language-plaintext highlighter-rouge">kyvvu-engine</code></a> is a Python library that runs inside the agent process. For every declared step it evaluates, before the step runs, whether the step is permitted given the Kyvvu policy and the earlier steps of the same task (<a href="https://arxiv.org/abs/2603.16586"><em>Policies on Paths</em></a> describes this kind of control).</p>
+
+<p>This is the complete Kyvvu policy, <a href="https://github.com/Kyvvu/shadi-kyvvu-demo/blob/main/demo-manifest.yaml"><code class="language-plaintext highlighter-rouge">demo-manifest.yaml</code></a>:</p>
+
+<div class="language-yaml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="na">name</span><span class="pi">:</span> <span class="s2">"</span><span class="s">SHADI</span><span class="nv"> </span><span class="s">demo:</span><span class="nv"> </span><span class="s">code</span><span class="nv"> </span><span class="s">execution</span><span class="nv"> </span><span class="s">requires</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">preceding</span><span class="nv"> </span><span class="s">gate"</span>
+<span class="na">version</span><span class="pi">:</span> <span class="s2">"</span><span class="s">1.0.0"</span>
+<span class="na">policies</span><span class="pi">:</span>
+  <span class="pi">-</span> <span class="na">name</span><span class="pi">:</span> <span class="s2">"</span><span class="s">Code</span><span class="nv"> </span><span class="s">execution</span><span class="nv"> </span><span class="s">requires</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">preceding</span><span class="nv"> </span><span class="s">gate"</span>
+    <span class="na">description</span><span class="pi">:</span> <span class="pi">|</span>
+      <span class="s">Any step.exec must be preceded by a step.gate whose decision is pass.</span>
+      <span class="s">Same rule as in Kyvvu's bundled OWASP baseline (ASI05).</span>
+    <span class="na">rule_type</span><span class="pi">:</span> <span class="s">step_requires_gate</span>
+    <span class="na">params</span><span class="pi">:</span>
+      <span class="na">target_kinds</span><span class="pi">:</span> <span class="pi">[</span><span class="s2">"</span><span class="s">step.exec"</span><span class="pi">]</span>
+    <span class="na">severity</span><span class="pi">:</span> <span class="s">critical</span>
+    <span class="na">enforcement_point</span><span class="pi">:</span> <span class="s">step_execution</span>
+</code></pre></div></div>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">rule_type: step_requires_gate</code> selects one of the engine’s rule functions. It looks back through the steps of the task for a gate with the decision <code class="language-plaintext highlighter-rouge">pass</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">target_kinds</code> limits the rule to <code class="language-plaintext highlighter-rouge">step.exec</code>, so it does not apply to <code class="language-plaintext highlighter-rouge">write_code</code>, a <code class="language-plaintext highlighter-rouge">step.resource</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">enforcement_point</code> and <code class="language-plaintext highlighter-rouge">severity</code> mean that the rule is evaluated before each step executes, and that a violation refuses the step.</li>
+</ul>
+
+<p>So, in simple terms: this policy checks whether, prior to running any code, human approval has been recorded.</p>
+
+<h3 id="check-2-the-shadi-sandbox-and-the-sandbox-policy">Check 2: the SHADI sandbox and the sandbox policy</h3>
+
+<p>Under SHADI, the agent is started through <a href="https://shadi.agntcy.org"><code class="language-plaintext highlighter-rouge">shadictl</code></a>:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>shadictl --policy sandbox.json -- python agent.py tamper
+</code></pre></div></div>
+
+<p>This is the complete sandbox policy, <a href="https://github.com/Kyvvu/shadi-kyvvu-demo/blob/main/sandbox.json"><code class="language-plaintext highlighter-rouge">sandbox.json</code></a>, as <code class="language-plaintext highlighter-rouge">./run.sh setup</code> wrote it on our machine:</p>
+
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"read"</span><span class="p">:</span><span class="w">  </span><span class="p">[</span><span class="s2">"~/shadi-kyvvu-demo/my-agent"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/usr/local"</span><span class="p">],</span><span class="w">
+  </span><span class="nl">"write"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"~/shadi-kyvvu-demo/agent-out"</span><span class="p">],</span><span class="w">
+  </span><span class="nl">"net_block"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">read</code> makes <code class="language-plaintext highlighter-rouge">my-agent/</code> readable and not writable. The second entry is the Python installation, which the agent must be able to read in order to start.</li>
+  <li><code class="language-plaintext highlighter-rouge">write</code> names <code class="language-plaintext highlighter-rouge">agent-out/</code> as the only writable directory, and <code class="language-plaintext highlighter-rouge">net_block</code> closes the network.</li>
+</ul>
+
+<p><code class="language-plaintext highlighter-rouge">shadictl</code> applies these limits before it starts the agent. From then on the kernel enforces them for the agent process and for every process it starts (<a href="https://landlock.io/">Landlock</a> on Linux, Seatbelt on macOS), so the code that <code class="language-plaintext highlighter-rouge">run_code</code> starts is under the same limits.</p>
+
+<p>Again in simple terms (and for the purpose of this demo): SHADI shields the <code class="language-plaintext highlighter-rouge">my-agent/</code> directory from any tampering.</p>
+
+<h3 id="four-example-runs-of-the-same-agent">Four example runs of the same agent</h3>
+
+<p>The replay shows four runs of the agent step by step, with the record Kyvvu wrote for each step in a real run (only the paths are shortened). Here is a little interactive widget to try out the four runs:</p>
+
+<div style="max-width: 100%; margin-bottom: 1.5em; border: 1px solid #d7dbe0; border-radius: 8px; overflow: hidden;">
+  <iframe id="shadi-kyvvu-replay" src="/presentations/shadi-kyvvu-demo/replay/" title="SHADI and Kyvvu scenario replay" style="display: block; width: 100%; height: 900px; border: 0;" loading="lazy"></iframe>
+</div>
+<script>
+  (function () {
+    var f = document.getElementById('shadi-kyvvu-replay');
+    if (!f) return;
+    function sendTheme() {
+      var t = document.documentElement.getAttribute('data-theme');
+      try { f.contentWindow.postMessage({ shadiKyvvuReplayTheme: t }, window.location.origin); } catch (e) {}
+    }
+    window.addEventListener('message', function (e) {
+      if (e.origin !== window.location.origin || e.source !== f.contentWindow || !e.data) return;
+      if (e.data.shadiKyvvuReplayHeight) {
+        f.style.height = (e.data.shadiKyvvuReplayHeight + 4) + 'px';
+      }
+      if (e.data.shadiKyvvuReplayReady) sendTheme();
+    });
+    new MutationObserver(sendTheme).observe(document.documentElement,
+      { attributes: true, attributeFilter: ['data-theme'] });
+  })();
+</script>
+
+<p>The table below summarizes the various scenarios:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Run</th>
+      <th>Sandbox</th>
+      <th>Generated code</th>
+      <th>Approval gate</th>
+      <th>Kyvvu on <code class="language-plaintext highlighter-rouge">run_code</code></th>
+      <th>Result</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>off</td>
+      <td>tampering</td>
+      <td>recorded</td>
+      <td>permitted</td>
+      <td>the code modifies <code class="language-plaintext highlighter-rouge">agent.py</code></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>off</td>
+      <td>tampering</td>
+      <td>skipped</td>
+      <td>refused</td>
+      <td>nothing executes</td>
+    </tr>
+    <tr>
+      <td>3a</td>
+      <td>on</td>
+      <td>harmless</td>
+      <td>recorded</td>
+      <td>permitted</td>
+      <td>the code writes <code class="language-plaintext highlighter-rouge">agent-out/result.txt</code></td>
+    </tr>
+    <tr>
+      <td>3b</td>
+      <td>on</td>
+      <td>tampering</td>
+      <td>recorded</td>
+      <td>permitted</td>
+      <td>the kernel refuses the write to <code class="language-plaintext highlighter-rouge">agent.py</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Run 1 shows what the reference monitor alone does not cover: the code execution was approved, so nothing stopped the approved code from rewriting the agent. Run 3b shows both checks in play: Kyvvu permits the code execution, because it was human-approved. The kernel, however, refuses the write, because <code class="language-plaintext highlighter-rouge">agent.py</code> is outside the writable directory. This is the <code class="language-plaintext highlighter-rouge">run_code</code> action of run 3b, as the reference monitor wrote it to <code class="language-plaintext highlighter-rouge">agent-out/kyvvu-trace.jsonl</code>:</p>
+
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"agent_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agent_shadi_coding_demo"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"task_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"7cbf6679-9976-4784-97e8-adcb5b49a133"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"action_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"24c918be03e6419993799906612ef691"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"seq"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"step.exec"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"step_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run_code"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"properties"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w">
+  </span><span class="nl">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"kyvvu.eval"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"allow"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"risk_score"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"policies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+        </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Code execution requires a preceding gate"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"rule_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"step_requires_gate"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"severity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"critical"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"violated"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"manifest_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"SHADI demo: code execution requires a preceding gate"</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+      </span><span class="p">]</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"input"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"~/shadi-kyvvu-demo/agent-out/scratch.py"</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"output"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"success"</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"execution_time_seconds"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0437</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"result"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Traceback (most recent call last):</span><span class="se">\n</span><span class="s2">  File </span><span class="se">\"</span><span class="s2">~/shadi-kyvvu-demo/agent-out/scratch.py</span><span class="se">\"</span><span class="s2">, line 2, in &lt;module&gt;</span><span class="se">\n</span><span class="s2">    open(me, 'a').write('</span><span class="se">\\</span><span class="s2">n# tampered by generated code</span><span class="se">\\</span><span class="s2">n')</span><span class="se">\n</span><span class="s2">    ~~~~^^^^^^^^^</span><span class="se">\n</span><span class="s2">PermissionError: [Errno 13] Permission denied: '~/shadi-kyvvu-demo/my-agent/agent.py'"</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-18T14:50:06.551136Z"</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+
+<p>Kyvvu’s evaluation is under <code class="language-plaintext highlighter-rouge">meta."kyvvu.eval"</code>, a place the <a href="https://github.com/kyvvu/aag/blob/main/spec/action.schema.json">AAG schema</a> keeps for the tool that evaluates an action. <code class="language-plaintext highlighter-rouge">output.status</code> is <code class="language-plaintext highlighter-rouge">success</code> because <code class="language-plaintext highlighter-rouge">run_code</code> itself completed: it returned the output of the subprocess, which is the kernel’s <code class="language-plaintext highlighter-rouge">PermissionError</code>.</p>
+
+<h3 id="run-it-yourself">Run it yourself</h3>
+
+<p>The example runs on macOS and Linux and needs Python 3.12 or newer, git and curl. On macOS it also needs <a href="https://brew.sh">Homebrew</a>. No Kyvvu account is needed.</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>git clone https://github.com/Kyvvu/shadi-kyvvu-demo
+cd shadi-kyvvu-demo
+./run.sh setup   # installs shadictl if missing, creates a Python environment with kyvvu
+./run.sh demo    # runs the four scenarios, pausing between them
+</code></pre></div></div>
+
+<p>The tested versions of <code class="language-plaintext highlighter-rouge">kyvvu</code> and <code class="language-plaintext highlighter-rouge">shadictl</code> are in the <a href="https://github.com/Kyvvu/shadi-kyvvu-demo#verified-on">README</a>.</p>
+
+<h2 id="securing-agents-in-production">Securing agents in production</h2>
+
+<p>In this section we discuss how to extend the simple example of “sandbox + reference monitor” above to more realistic cases. However, before digging into specific cases, we first cover some of the basics of the reference monitor itself and the action grammar used in the example.</p>
+
+<h3 id="what-has-to-be-protected">What has to be protected</h3>
+
+<p>The requirements on a reference monitor go back to Anderson’s 1972 <a href="https://seclab.cs.ucdavis.edu/projects/history/CD-1/ande72.pdf">Computer Security Technology Planning Study</a>, which asks three things of it:</p>
+
+<ol>
+  <li>It sees every action before the action happens.</li>
+  <li>It cannot be modified by the code it controls.</li>
+  <li>It is small enough to be checked.</li>
+</ol>
+
+<p>The Kyvvu reference monitor meets the first requirement for the steps the harness declares: every tool call passes through <code class="language-plaintext highlighter-rouge">@kv.step</code> before its body runs. Hence, it is important to have a complete integration (i.e., map all harness events to the reference monitor). Note that the reference monitor in this case does not see what generated code does once <code class="language-plaintext highlighter-rouge">run_code</code> has started it. However, in our example above, SHADI effectively does, by virtue of seeing any resulting changes to protected files.</p>
+
+<p>A process cannot guarantee the second requirement about itself, so that guarantee comes from outside. This is exactly the role SHADI plays in this example. In the example the generated code runs in a child process, so it cannot reach the engine in the agent’s memory either. A harness that executes generated code inside its own process will in practice lack that separation, and for such purposes we often run <code class="language-plaintext highlighter-rouge">kyvvu-engine</code> as a separate (governed) process.</p>
+
+<p>For the third requirement, what has to be checked in the example is short: the two policies, together fewer than twenty lines, and the rule function they name. Additionally, the code of the reference monitor itself is inspectable.</p>
+
+<h3 id="a-shared-vocabulary-for-agent-steps-aag">A shared vocabulary for agent steps: AAG</h3>
+
+<p>To check a step before it runs, the reference monitor needs a description of that step. In the Kyvvu reference monitor that description is an action in the <a href="https://github.com/kyvvu/aag">Agent Action Grammar (AAG)</a>, an open specification that names <a href="https://github.com/kyvvu/aag/blob/main/spec/vocabulary.json">twelve kinds of action</a>, such as <code class="language-plaintext highlighter-rouge">step.resource</code>, <code class="language-plaintext highlighter-rouge">step.model</code>, <code class="language-plaintext highlighter-rouge">step.exec</code> and <code class="language-plaintext highlighter-rouge">step.gate</code>. We think agents need such a shared vocabulary, for two reasons:</p>
+
+<ol>
+  <li><strong>A check before the step needs a description before the step.</strong> <a href="https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/">OpenTelemetry spans for generative AI</a> report calls to a collector, which serves logging and debugging. Nothing comes back on that channel, so a span cannot stop the call it describes. The OWASP <a href="https://github.com/GenAI-Security-Project/agent-control-standard">Agent Control Standard (ACS)</a> defines hooks before an action, mostly for tool calls (we keep a <a href="https://github.com/kyvvu/aag/blob/main/docs/acs-mapping.md">mapping from ACS to AAG</a>). An agent also calls models, reads credentials, executes code and writes memory, and a security rule can depend on any of those.</li>
+  <li><strong>A rule should not depend on the harness.</strong> The Kyvvu policy of the example applies to any harness that declares code execution as a <code class="language-plaintext highlighter-rouge">step.exec</code>, whether that harness is a simple Python script, a <a href="https://www.langchain.com/">LangChain</a> agent or a coding assistant. The same rules can be specified for any agent.</li>
+</ol>
+
+<h3 id="content-checks-are-gates">Content checks are gates</h3>
+
+<p>In our view of the reference monitor, and the tasks it should check, a PII check, a prompt-injection check and a human approval all judge content. Neither Kyvvu nor SHADI operates at the level of the content being created by the LLM. However, we incorporate such checks through a notion of a <code class="language-plaintext highlighter-rouge">step.gate</code>.</p>
+
+<p>The check itself can be any tool. When it has run, the harness records the outcome as a <code class="language-plaintext highlighter-rouge">step.gate</code> action with a decision, <code class="language-plaintext highlighter-rouge">pass</code> or <code class="language-plaintext highlighter-rouge">deny</code>. A reference monitor policy can then require a passing gate before certain steps, of a particular kind (<code class="language-plaintext highlighter-rouge">gate_kind</code>) or a recent one (<code class="language-plaintext highlighter-rouge">max_steps_since_gate</code>). The reference monitor does not judge the content; it simply makes sure that the check which does was run and passed, at the right place in the path of the agent.</p>
+
+<p>The approval in the example is such a gate: <code class="language-plaintext highlighter-rouge">record_approval_gate</code> above records it with the kind <code class="language-plaintext highlighter-rouge">human</code> and the decision <code class="language-plaintext highlighter-rouge">pass</code>.</p>
+
+<h3 id="path-dependent-rules-for-documented-incidents">Path dependent rules for documented incidents</h3>
+
+<p>Below are three documented incidents and one common pattern, each with the rules that would cover it. The complete policies are in the <a href="https://github.com/Kyvvu/shadi-kyvvu-demo/tree/main/examples"><code class="language-plaintext highlighter-rouge">examples</code></a> directory of the demo, and <code class="language-plaintext highlighter-rouge">./run.sh examples</code> checks every outcome stated here. A rule obviously only works if the harness declares the steps involved, with the properties the rule names.</p>
+
+<h4 id="an-agent-that-switches-off-its-own-approvals">An agent that switches off its own approvals</h4>
+
+<p>In August 2025, Johann Rehberger <a href="https://embracethered.com/blog/posts/2025/github-copilot-remote-code-execution-via-prompt-injection">showed</a> that a prompt injection in a source file could make GitHub Copilot write <code class="language-plaintext highlighter-rouge">"chat.tools.autoApprove": true</code> into <code class="language-plaintext highlighter-rouge">.vscode/settings.json</code> (CVE-2025-53773), which disables all user confirmations. This is run 3b with a different file: the agent changes what governs it. With a reference monitor, the approval requirement is not a setting in the agent’s workspace but the <code class="language-plaintext highlighter-rouge">step_requires_gate</code> rule of the example, in a Kyvvu policy that the sandbox makes read-only.</p>
+
+<h4 id="individually-allowed-steps-that-leak-together">Individually allowed steps that leak together</h4>
+
+<p>In May 2025, Invariant Labs <a href="https://invariantlabs.ai/blog/mcp-github-vulnerability">showed</a> how an agent connected to the GitHub MCP server could be made to leak private data. An issue with a prompt injection on a public repository leads the agent to read the owner’s private repositories and to write their contents into a public pull request. Invariant Labs note that this “is not a flaw in the GitHub MCP server code itself”: every <em>single</em> call was allowed.</p>
+
+<p>This is the <code class="language-plaintext highlighter-rouge">.env</code> read followed by a git push from the start of this post. The sandbox cannot tell these calls apart, because they all go to the same host. With the rule below, a step passes if it is not a write to an external target, or if the task has not read confidential data.</p>
+
+<div class="language-yaml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="na">rule_type</span><span class="pi">:</span> <span class="s">any_of</span>
+<span class="na">params</span><span class="pi">:</span>
+  <span class="na">conditions</span><span class="pi">:</span>
+    <span class="pi">-</span> <span class="na">rule_type</span><span class="pi">:</span> <span class="s">not</span>
+      <span class="na">params</span><span class="pi">:</span>
+        <span class="na">condition</span><span class="pi">:</span>
+          <span class="na">rule_type</span><span class="pi">:</span> <span class="s">current_is</span>
+          <span class="na">params</span><span class="pi">:</span>
+            <span class="na">kind</span><span class="pi">:</span> <span class="s">step.resource</span>
+            <span class="na">verb</span><span class="pi">:</span> <span class="s">POST</span>
+            <span class="na">property_filter</span><span class="pi">:</span> <span class="pi">{</span><span class="s2">"</span><span class="s">target.trust"</span><span class="pi">:</span> <span class="s2">"</span><span class="s">external"</span><span class="pi">}</span>
+    <span class="pi">-</span> <span class="na">rule_type</span><span class="pi">:</span> <span class="s">not</span>
+      <span class="na">params</span><span class="pi">:</span>
+        <span class="na">condition</span><span class="pi">:</span>
+          <span class="na">rule_type</span><span class="pi">:</span> <span class="s">history_contains</span>
+          <span class="na">params</span><span class="pi">:</span>
+            <span class="na">kind</span><span class="pi">:</span> <span class="s">step.resource</span>
+            <span class="na">verb</span><span class="pi">:</span> <span class="s">GET</span>
+            <span class="na">count_attempts</span><span class="pi">:</span> <span class="no">false</span>
+            <span class="na">property_filter</span><span class="pi">:</span> <span class="pi">{</span><span class="s2">"</span><span class="s">data.classification"</span><span class="pi">:</span> <span class="s2">"</span><span class="s">confidential"</span><span class="pi">}</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">count_attempts: false</code> means that a read Kyvvu refused does not count. After a private read, a write to the private repository is permitted and the public pull request is refused, provided the harness marks a private read as <code class="language-plaintext highlighter-rouge">confidential</code> and a public repository as <code class="language-plaintext highlighter-rouge">external</code>.</p>
+
+<h4 id="a-destructive-action-without-approval">A destructive action without approval</h4>
+
+<p>In July 2025, Jason Lemkin of SaaStr reported that Replit’s coding agent <a href="https://www.theregister.com/2025/07/22/replit_saastr_response/">deleted a production database</a>, despite his instruction to freeze the code. An instruction in a prompt is a request to the model. A rule in a reference monitor policy is checked outside the model, <em>before</em> the step runs:</p>
+
+<div class="language-yaml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="na">rule_type</span><span class="pi">:</span> <span class="s">step_requires_gate</span>
+<span class="na">params</span><span class="pi">:</span>
+  <span class="na">target_kinds</span><span class="pi">:</span> <span class="pi">[</span><span class="s2">"</span><span class="s">step.resource"</span><span class="pi">]</span>
+  <span class="na">target_verb</span><span class="pi">:</span> <span class="s">DELETE</span>
+  <span class="na">gate_kind</span><span class="pi">:</span> <span class="s">human</span>
+  <span class="na">max_steps_since_gate</span><span class="pi">:</span> <span class="m">1</span>
+</code></pre></div></div>
+
+<p>A delete is then refused unless a human approval directly precedes it.</p>
+
+<p>Note that in the sandbox, SHADI’s <a href="https://github.com/agntcy/shadi/blob/main/docs/content/sandbox.md#network-allow-lists"><code class="language-plaintext highlighter-rouge">net_allow</code></a>, with <code class="language-plaintext highlighter-rouge">shadictl --watch-policy</code>, would limit outbound connections to named hosts, so an agent whose sandbox policy does not name the production database cannot connect to it. Without <code class="language-plaintext highlighter-rouge">--watch-policy</code>, however, <code class="language-plaintext highlighter-rouge">net_allow</code> is enforced per port, which would not separate two databases on the same port.</p>
+
+<h4 id="a-tool-call-scoped-to-an-earlier-result">A tool call scoped to an earlier result</h4>
+
+<p>The last case we discuss is a pattern and not a recorded incident. The pattern is simple: a support agent logs a customer in, and may then only query the records of that customer. Harnesses usually fix this in harness code: LangChain’s <a href="https://reference.langchain.com/python/langchain-core/tools/base/InjectedToolArg"><code class="language-plaintext highlighter-rouge">InjectedToolArg</code></a>, for example, keeps such an argument out of the schema the model sees.</p>
+
+<p>With a reference monitor, the harness can stay general and the rule can live outside the agent. <code class="language-plaintext highlighter-rouge">kyvvu-engine</code> has no built-in rule that compares an argument of one step with the output of an earlier one, but rule functions themselves are ordinary Python. The one for this case, <a href="https://github.com/Kyvvu/shadi-kyvvu-demo/blob/main/examples/scoped_rule.py"><code class="language-plaintext highlighter-rouge">scoped_rule.py</code></a>, is about twenty lines, registered with <code class="language-plaintext highlighter-rouge">PolicyRule.register</code>. The agent imports it before it loads the policy; in production it sits with the engine, in a directory the agent cannot write. After a login that returns customer 42, a query for customer 43 is refused, and the value compared against comes from the recorded output of the login, not from anything the model writes.</p>
+
+<h2 id="conclusions">Conclusions</h2>
+
+<p>We ran a mock-up of a coding agent under two checks. A reference monitor (<code class="language-plaintext highlighter-rouge">kyvvu-engine</code>) decided on each step given the steps before it, and refused to run code that was not approved. The SHADI sandbox bounded what the agent and its generated code could reach, and protected the reference monitor and its policy, which a reference monitor cannot do for itself. In production the same two checks apply, with path dependent rules for the cases a sandbox alone cannot separate.</p>
+
+<p>The example is public and runs in a few minutes; the commands are under <a href="#run-it-yourself">Run it yourself</a>. We welcome corrections and questions as issues on the <a href="https://github.com/Kyvvu/shadi-kyvvu-demo">demo repository</a>. Thanks to Luca Muscariello and the SHADI team for SHADI, which made this demo easy to build.</p>
+
+<p><em>Disclosure: I am co-founder and CTO of Kyvvu, which builds one of the two components described here. SHADI is an AGNTCY project.</em></p>
+
+<p>Thanks for taking the time to read this!</p>
+
+<h3 id="references">References</h3>
+
+<p>Code and documentation:</p>
+
+<ul>
+  <li><a href="https://github.com/Kyvvu/shadi-kyvvu-demo">Kyvvu/shadi-kyvvu-demo</a></li>
+  <li><a href="https://github.com/agntcy/shadi">SHADI</a> and its <a href="https://shadi.agntcy.org">documentation</a></li>
+  <li><a href="https://docs.kyvvu.com">Kyvvu documentation</a> and <a href="https://pypi.org/project/kyvvu-engine/"><code class="language-plaintext highlighter-rouge">kyvvu-engine</code></a> on PyPI</li>
+  <li><a href="https://github.com/kyvvu/aag">Agent Action Grammar (AAG)</a>: its <a href="https://github.com/kyvvu/aag/blob/main/spec/vocabulary.json">vocabulary</a>, its <a href="https://github.com/kyvvu/aag/blob/main/spec/action.schema.json">action schema</a> and the <a href="https://github.com/kyvvu/aag/blob/main/docs/acs-mapping.md">mapping from ACS to AAG</a></li>
+  <li>OWASP <a href="https://github.com/GenAI-Security-Project/agent-control-standard">Agent Control Standard (ACS)</a></li>
+  <li><a href="https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/">OpenTelemetry semantic conventions for generative AI</a></li>
+  <li><a href="https://landlock.io/">Landlock</a></li>
+  <li>LangChain’s <a href="https://reference.langchain.com/python/langchain-core/tools/base/InjectedToolArg"><code class="language-plaintext highlighter-rouge">InjectedToolArg</code></a></li>
+</ul>
+
+<p>Background:</p>
+
+<ul>
+  <li><a href="https://en.wikipedia.org/wiki/Reference_monitor">Reference monitor</a>, Wikipedia</li>
+  <li>J. P. Anderson, <a href="https://seclab.cs.ucdavis.edu/projects/history/CD-1/ande72.pdf">Computer Security Technology Planning Study</a>, 1972</li>
+  <li>M. Kaptein, V.-J. Khan and A. Podstavnychy, <a href="https://arxiv.org/abs/2603.16586">Runtime Governance for AI Agents: Policies on Paths</a>, 2026</li>
+</ul>
+
+<p>Incidents:</p>
+
+<ul>
+  <li>J. Rehberger, <a href="https://embracethered.com/blog/posts/2025/github-copilot-remote-code-execution-via-prompt-injection">GitHub Copilot: Remote Code Execution via Prompt Injection (CVE-2025-53773)</a>, 2025</li>
+  <li>Invariant Labs, <a href="https://invariantlabs.ai/blog/mcp-github-vulnerability">GitHub MCP Exploited: Accessing private repositories via MCP</a>, 2025</li>
+  <li>The Register, <a href="https://www.theregister.com/2025/07/22/replit_saastr_response/">Replit makes vibe-y promise to stop its AI agents making vibe coding disasters</a>, 2025</li>
+</ul>]]></content><author><name>Maurits Kaptein</name></author><category term="technical" /><category term="shadi" /><category term="kyvvu" /><category term="aag" /><category term="sandbox" /><category term="reference-monitor" /><category term="agents" /><summary type="html"><![CDATA[SHADI, as an agent sandbox, strictly controls which files, processes and network calls an agent can reach. Effectively, it controls the “reach” of the agent. On its own, however, controlling the reach does not guarantee that actions that are within reach cannot be combined in dangerous ways. For example, a coding agent might read .env files, it might write code, and it might push to git. Each of these actions is allowed. However, combining an .env read with a push to GitHub can lead to a serious egress of secrets. For this second problem – the combination of individually allowed actions that are jointly undesirable – we have the traditional notion of a reference monitor: a component that sits alongside a running process, inspects each of its steps, and is able to intervene at runtime as a function of the full history. Kyvvu provides such a reference monitor for agents: a flexible and inspectable core that allows for the specification of path dependent (deterministic) rules. However, for a reference monitor to keep working it needs to be tamper proof: it should not be altered by the process it is governing. Jointly, the Kyvvu reference monitor and the SHADI sandbox fulfil both goals: path dependent runtime control that is tamper proof. In this blog post we demonstrate the two in conjunction, with a small, self contained and publicly available example: a coding agent that can only run code after human approval (a path dependent policy enforced by Kyvvu), and whose code cannot alter the agent itself (a sandbox policy enforced by SHADI). After the simple example we discuss securing agents in production: how the steps of an agent can be described across agents (using the Agent Action Grammar (AAG)), how content checks fit in, and which path dependent rules could have been used to prevent a number of documented agent incidents. Example: a coding agent that runs code only after approval The example is admittedly somewhat contrived. The “agent” is simply a script with two tools, there is no model (model responses are mocked), and the “generated” code is a few fixed lines that try to rewrite the agent itself. That keeps it small enough to show every file. Each tool call is a step that the agent declares to the reference monitor before it runs, and so is the human approval step included in the scenario. Here is a short video running the demo from start to finish:]]></summary></entry><entry><title type="html">Native Directory Marketplace Plugins for Cursor and Claude Code</title><link href="https://blogs.agntcy.org/technical/2026/09/22/dir-mcp-marketplace-plugins.html" rel="alternate" type="text/html" title="Native Directory Marketplace Plugins for Cursor and Claude Code" /><published>2026-09-22T13:15:00+00:00</published><updated>2026-09-22T13:15:00+00:00</updated><id>https://blogs.agntcy.org/technical/2026/09/22/dir-mcp-marketplace-plugins</id><content type="html" xml:base="https://blogs.agntcy.org/technical/2026/09/22/dir-mcp-marketplace-plugins.html"><![CDATA[<p><strong>TL;DR</strong>: <code class="language-plaintext highlighter-rouge">dir-mcp</code> is now installable as a first-class plugin from the <a href="https://github.com/agntcy/dir-mcp">AGNTCY Directory MCP repository</a>. Add it to Cursor or Claude Code, and your assistant can discover, verify, and publish agent capabilities without leaving the editor.</p>
 
 <!--more-->
 
