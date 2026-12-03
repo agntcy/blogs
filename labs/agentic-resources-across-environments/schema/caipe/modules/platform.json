@@ -1,0 +1,15 @@
+{
+  "uid": 1,
+  "name": "platform",
+  "extends": "core",
+  "caption": "Platform",
+  "description": "Who owns a skill, MCP server or A2A agent on the platform, and who it is meant for.",
+  "attributes": {
+    "data": {
+      "reference": "platform_data",
+      "caption": "Data",
+      "description": "Platform fields for the resource.",
+      "requirement": "required"
+    }
+  }
+}

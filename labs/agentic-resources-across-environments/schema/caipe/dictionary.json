@@ -1,0 +1,27 @@
+{
+  "name": "dictionary",
+  "caption": "CAIPE Extension Attribute Dictionary",
+  "description": "Attributes contributed by the CAIPE extension.",
+  "attributes": {
+    "owner": {
+      "caption": "Owner",
+      "type": "string_t",
+      "description": "The person accountable for the resource on the platform."
+    },
+    "team": {
+      "caption": "Team",
+      "type": "string_t",
+      "description": "The team that owns the resource on the platform."
+    },
+    "visibility": {
+      "caption": "Visibility",
+      "type": "string_t",
+      "description": "Who the resource is meant for: team, org or partners."
+    },
+    "platform_data": {
+      "caption": "Data",
+      "type": "platform_data",
+      "description": "Platform fields for the resource."
+    }
+  }
+}
