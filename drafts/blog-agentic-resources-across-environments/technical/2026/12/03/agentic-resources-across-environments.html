@@ -62,7 +62,7 @@
     <p class="post-meta">
       <time class="dt-published" datetime="2026-12-03T09:00:00+00:00" itemprop="datePublished">
         December 3, 2026
-      </time>• <span itemprop="author" itemscope itemtype="http://schema.org/Person"><a href="https://github.com/ramizpolic" class="p-author h-card" itemprop="name" target="_blank" rel="noopener">Ramiz Polic</a></span>• 12 min read</p>
+      </time>• <span itemprop="author" itemscope itemtype="http://schema.org/Person"><a href="https://github.com/ramizpolic" class="p-author h-card" itemprop="name" target="_blank" rel="noopener">Ramiz Polic</a></span>• 13 min read</p>
   </header>
 
   <div class="post-content e-content" itemprop="articleBody">
@@ -148,8 +148,8 @@ the reader to follow along and gain hands-on experience.</p>
 
 <ul>
   <li>Docker, running</li>
-  <li><code class="language-plaintext highlighter-rouge">cosign</code>, <code class="language-plaintext highlighter-rouge">jq</code> and <code class="language-plaintext highlighter-rouge">curl</code></li>
-  <li>Internet access: the setup downloads <code class="language-plaintext highlighter-rouge">dirctl</code>, <code class="language-plaintext highlighter-rouge">dir-mcp</code>, the OASF schema, and container images</li>
+  <li><code class="language-plaintext highlighter-rouge">cosign</code>, <code class="language-plaintext highlighter-rouge">jq</code>, <code class="language-plaintext highlighter-rouge">curl</code> and <code class="language-plaintext highlighter-rouge">uv</code></li>
+  <li>Internet access: the setup downloads <code class="language-plaintext highlighter-rouge">dirctl</code>, <code class="language-plaintext highlighter-rouge">dir-mcp</code>, the skill scanner, the OASF schema, and container images</li>
   <li>Claude Code CLI (<code class="language-plaintext highlighter-rouge">claude</code>), signed in</li>
   <li>Node.js with <code class="language-plaintext highlighter-rouge">npx</code>, as the <code class="language-plaintext highlighter-rouge">repo-wiki</code> record starts a third-party MCP server through <code class="language-plaintext highlighter-rouge">npx mcp-remote</code></li>
 </ul>
@@ -387,6 +387,12 @@ platform: pr-review, release-notes, repo-wiki
 <span class="c"># The copies are searchable a few seconds after the sync completes: wait for all four records</span>
 <span class="k">until</span> <span class="o">[</span> <span class="s2">"</span><span class="si">$(</span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="nt">--output</span> raw | <span class="nb">wc</span> <span class="nt">-l</span><span class="si">)</span><span class="s2">"</span> <span class="nt">-ge</span> 4 <span class="o">]</span><span class="p">;</span> <span class="k">do </span><span class="nb">sleep </span>2<span class="p">;</span> <span class="k">done</span>
 
+<span class="c"># Your node then checks each signature and scans each skill: wait for the team's two skills</span>
+<span class="k">until </span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="nt">--trusted</span> <span class="nt">--safe</span> <span class="nt">--output</span> json <span class="se">\</span>
+        | jq <span class="nt">-e</span> <span class="s1">'length &gt;= 2'</span> <span class="o">&gt;</span> /dev/null<span class="p">;</span> <span class="k">do
+  </span><span class="nb">sleep </span>2
+<span class="k">done</span>
+
 <span class="c"># Everything on your laptop now: yours, and the organization's with their team</span>
 dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="se">\</span>
   <span class="nt">--format</span> record <span class="se">\</span>
@@ -474,8 +480,13 @@ Record signature is: trusted
 
 <p><strong>Input</strong></p>
 
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># The skills on your laptop's node, and what each one does</span>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Find skills on your laptop's node that you can trust, in one query:</span>
+<span class="c">#   --trusted   provenance: the record has a signature that verifies</span>
+<span class="c">#   --safe      scans: a security scanner checked the record and reported it safe</span>
+<span class="c">#   --module    type: the record is an Agent Skill</span>
 dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="se">\</span>
+  <span class="nt">--trusted</span> <span class="se">\</span>
+  <span class="nt">--safe</span> <span class="se">\</span>
   <span class="nt">--module</span> core/language_model/agentskills <span class="se">\</span>
   <span class="nt">--format</span> record <span class="se">\</span>
   <span class="nt">--output</span> json <span class="se">\</span>
@@ -484,12 +495,40 @@ dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span clas
 
 <p><strong>Output</strong></p>
 
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>my-notes: Keeps my running notes on the repositories I work in, and recalls them when I return.
-pr-review: Reviews a pull request against the team's checklist and lists what must change before merge.
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>pr-review: Reviews a pull request against the team's checklist and lists what must change before merge.
 release-notes: Drafts release notes from merged pull requests, grouped by feature, fix and breaking change.
 </code></pre></div></div>
 
-<p><strong>What this shows:</strong> the CLI can query for agentic resources, by filtering over attributes, requirements, or trust policies.</p>
+<p>Your node holds four records, and each filter leaves some of them out:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Filter</th>
+      <th>Leaves out</th>
+      <th>Why</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">--trusted</code></td>
+      <td><code class="language-plaintext highlighter-rouge">my-notes</code></td>
+      <td>You never signed it</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">--safe</code></td>
+      <td><code class="language-plaintext highlighter-rouge">repo-wiki</code></td>
+      <td>It was not scanned: the lab runs the skill scanner only</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">--module</code></td>
+      <td><code class="language-plaintext highlighter-rouge">repo-wiki</code></td>
+      <td>It is an MCP server</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>What this shows:</strong> one query combines whether a record is signed, whether it was scanned, and what kind of resource it is.</p>
 
 <h3 id="52-with-mcp-in-a-harness">5.2 With MCP, in a Harness</h3>
 
@@ -509,7 +548,7 @@ claude mcp add agntcy-dir <span class="se">\</span>
   <span class="nt">--</span> <span class="s2">"</span><span class="nv">$LAB</span><span class="s2">/bin/dir-mcp"</span>
 
 <span class="c"># Run a claude prompt to check available agentic resources</span>
-claude <span class="nt">-p</span> <span class="s2">"using the agntcy-dir MCP server, show me all agent skills"</span> <span class="se">\</span>
+claude <span class="nt">-p</span> <span class="s2">"using the agntcy-dir MCP server, show me all trusted agent skills"</span> <span class="se">\</span>
   <span class="nt">--mcp-config</span> .mcp.json <span class="se">\</span>
   <span class="nt">--allowedTools</span> <span class="s2">"mcp__agntcy-dir"</span>
 </code></pre></div></div>
