@@ -68,4 +68,6 @@ exclude:
   - scripts
   - _post_template.md
   - presentations/**/*.md
+  # Lab files that posts tell readers to clone and run; not pages
+  - labs
 

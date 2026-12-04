@@ -1,0 +1,57 @@
+# Publishes a team's skills and MCP servers to the platform on every push to main: imports each
+# one as an OASF record, adds the platform fields, pushes it, then signs it keyless with this
+# workflow's GitHub identity (Sigstore), so there is no signing key to store.
+#
+# To use it in a team's repository:
+#   - copy this file to .github/workflows/publish-records.yml, and publish-records.sh to scripts/;
+#   - keep import.config.yaml, skills/<name>/SKILL.md and mcp/<name>.json in the repository;
+#   - set OWNER, TEAM and VISIBILITY below, and the repository variables DIRECTORY_ADDRESS (the
+#     platform node's host:port) and DIRECTORY_AUDIENCE (the audience its login accepts).
+name: publish-records
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - import.config.yaml
+      - "skills/**"
+      - "mcp/**"
+
+permissions:
+  contents: read
+  id-token: write # GitHub's OIDC token: the platform's login, and keyless signing
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      # The platform's Directory Node; dirctl logs in with a GitHub OIDC token minted for its audience
+      DIRECTORY_CLIENT_SERVER_ADDRESS: ${{ vars.DIRECTORY_ADDRESS }}
+      DIRECTORY_CLIENT_AUTH_MODE: oidc
+      DIRECTORY_CLIENT_OIDC_AUDIENCE: ${{ vars.DIRECTORY_AUDIENCE }}
+      # The platform fields every record carries
+      OWNER: alice@example.com
+      TEAM: platform-tools
+      VISIBILITY: org
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install dirctl
+        uses: agntcy/dir/.github/actions/setup-dirctl@a619a49c91e0066c0a53095803fede37ce609a7d # v1.9.2
+        with:
+          version: v1.9.2
+
+      - name: Import, add the platform fields, and push
+        id: publish
+        run: scripts/publish-records.sh .
+
+      - name: Sign keyless, as this workflow
+        if: steps.publish.outputs.cids != ''
+        uses: agntcy/dir/.github/actions/sign-record@a619a49c91e0066c0a53095803fede37ce609a7d # v1.9.2
+        with:
+          cids: ${{ steps.publish.outputs.cids }}
+          server_addr: ${{ vars.DIRECTORY_ADDRESS }}
+          auth_audience: ${{ vars.DIRECTORY_AUDIENCE }}
+          oidc_client_id: https://github.com/${{ github.repository }}/.github/workflows/publish-records.yml@${{ github.ref }}
+          cleanup_on_failure: true

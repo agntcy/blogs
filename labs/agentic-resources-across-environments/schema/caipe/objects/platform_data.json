@@ -1,0 +1,11 @@
+{
+  "name": "platform_data",
+  "caption": "Platform Data",
+  "description": "Payload of the CAIPE platform module.",
+  "extends": "module_data",
+  "attributes": {
+    "owner": { "requirement": "required" },
+    "team": { "requirement": "required" },
+    "visibility": { "requirement": "required" }
+  }
+}

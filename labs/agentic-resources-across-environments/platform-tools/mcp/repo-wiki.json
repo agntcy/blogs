@@ -1,0 +1,15 @@
+{
+  "name": "repo-wiki",
+  "description": "Answers questions about any public GitHub repository: its structure, docs and code.",
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "mcp-remote",
+      "version": "0.17.2",
+      "transport": { "type": "stdio" },
+      "runtimeArguments": [{ "type": "positional", "value": "-y" }],
+      "packageArguments": [{ "type": "positional", "value": "https://mcp.deepwiki.com/mcp" }]
+    }
+  ]
+}
