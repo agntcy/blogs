@@ -7,7 +7,7 @@ Follow the post from this folder: it starts with `source setup.sh` and ends with
 
 | File | What it is |
 | --- | --- |
-| `setup.sh`, `teardown.sh` | Start and remove the lab in `./.lab`. Need Docker, `cosign`, `jq`, `curl` and internet access |
+| `setup.sh`, `teardown.sh` | Start and remove the lab in `./.lab`. Need Docker, `cosign`, `jq`, `curl`, `uv` and internet access |
 | `nodes/` | Configuration for each Directory Node: platform, partner and laptop |
 | `schema/caipe/` | Sample OASF extension for the CAIPE platform module |
 | `platform-tools/` | Sample platform team repository with agentic resources |

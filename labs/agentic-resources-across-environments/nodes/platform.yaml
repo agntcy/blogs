@@ -1,7 +1,8 @@
 # The platform's Directory Node: the organization's catalog.
 # From `dirctl daemon config init` (dirctl v1.9.2), trimmed to what the lab uses. Changed from
 # the defaults: every listener on 127.0.0.1 and the 18xxx ports, the platform schema, 10-second
-# intervals, and the platform's own push rule. Relative paths are inside --data-dir.
+# intervals, security scans on, and the platform's own push rule. Relative paths are inside
+# --data-dir.
 
 server:
   listen_address: "127.0.0.1:18888"              # gRPC: dirctl, the SDKs and dir-mcp
@@ -61,6 +62,11 @@ reconciler:
     interval: 10s
     ttl: 168h
     record_timeout: 30s
+  scan:                                          # runs skill-scanner, for safe status
+    enabled: true
+    interval: 10s
+    ttl: 168h
+    record_timeout: 2m
   record_events:
     enabled: true
     window: 2s

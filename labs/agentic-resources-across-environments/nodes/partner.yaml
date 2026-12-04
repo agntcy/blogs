@@ -1,7 +1,7 @@
 # A partner organization's Directory Node. Its bootstrap peer, the platform, is set when it starts.
 # From `dirctl daemon config init` (dirctl v1.9.2), trimmed to what the lab uses. Changed from
 # the defaults: every listener on 127.0.0.1 and the 28xxx ports, the platform schema, 10-second
-# intervals. Relative paths are inside --data-dir.
+# intervals, security scans on. Relative paths are inside --data-dir.
 
 server:
   listen_address: "127.0.0.1:28888"              # gRPC: dirctl, the SDKs and dir-mcp
@@ -55,6 +55,11 @@ reconciler:
     interval: 10s
     ttl: 168h
     record_timeout: 30s
+  scan:                                          # runs skill-scanner, for safe status
+    enabled: true
+    interval: 10s
+    ttl: 168h
+    record_timeout: 2m
   record_events:
     enabled: true
     window: 2s

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sets up the lab in ./.lab: copies this demo's example files,
-# downloads dirctl and dir-mcp, starts the platform schema, and starts the three Directory Nodes,
-# each from its own config. Anything from an earlier run is removed first, so every node starts
+# downloads dirctl, dir-mcp and the skill scanner, starts the platform schema, and starts the
+# three Directory Nodes, each from its own config. Anything from an earlier run is removed first, so every node starts
 # empty.
 #
 # Usage: source setup.sh
@@ -9,7 +9,7 @@
 # Source it in the terminal that runs the lab: it leaves that terminal in the lab
 # folder, with the tools on the PATH and each node's address in a variable.
 #
-# Needs: Docker (running), cosign, jq, curl and internet access. Steps 5.2 and 6 of the lab also
+# Needs: Docker (running), cosign, jq, curl, uv and internet access. Steps 5.2 and 6 of the lab also
 # need the Claude Code CLI, signed in, and Node.js with npx.
 
 # --- this terminal's environment: the tools, and each node's address ---
@@ -47,6 +47,14 @@ export COSIGN_PASSWORD=   # the lab's team key has no password
     "https://github.com/agntcy/dir/releases/download/v1.9.2/dirctl-$OS-$ARCH" && chmod +x bin/dirctl; }
   [ -x bin/dir-mcp ] || { curl -fsSL -o bin/dir-mcp \
     "https://github.com/agntcy/dir-mcp/releases/download/v1.3.9/mcp-server-$OS-$ARCH" && chmod +x bin/dir-mcp; }
+
+  # --- the skill scanner v2.3.2, in its own Python environment and on the nodes' PATH. The nodes
+  #     run it on every Agent Skill they hold ---
+  [ -x bin/skill-scanner ] || {
+    uv venv --quiet --python 3.13 scanner
+    uv pip install --quiet --python scanner/bin/python cisco-ai-skill-scanner==2.3.2
+    ln -sf "$PWD/scanner/bin/skill-scanner" bin/skill-scanner
+  }
 
   # --- the Platform Tools team's key pair, for signing ---
   cosign generate-key-pair --output-key-prefix platform-tools > /dev/null 2>&1 \

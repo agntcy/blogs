@@ -72,8 +72,8 @@ The setup script initializes the lab environment by setting up the necessary too
 **Prerequisites**
 
 - Docker, running
-- `cosign`, `jq` and `curl`
-- Internet access: the setup downloads `dirctl`, `dir-mcp`, the OASF schema, and container images
+- `cosign`, `jq`, `curl` and `uv`
+- Internet access: the setup downloads `dirctl`, `dir-mcp`, the skill scanner, the OASF schema, and container images
 - Claude Code CLI (`claude`), signed in
 - Node.js with `npx`, as the `repo-wiki` record starts a third-party MCP server through `npx mcp-remote`
 
@@ -277,6 +277,12 @@ until dirctl --server-addr "$LAPTOP" sync status "$SYNC_ID" -o raw \
 # The copies are searchable a few seconds after the sync completes: wait for all four records
 until [ "$(dirctl --server-addr "$LAPTOP" search --output raw | wc -l)" -ge 4 ]; do sleep 2; done
 
+# Your node then checks each signature and scans each skill: wait for the team's two skills
+until dirctl --server-addr "$LAPTOP" search --trusted --safe --output json \
+        | jq -e 'length >= 2' > /dev/null; do
+  sleep 2
+done
+
 # Everything on your laptop now: yours, and the organization's with their team
 dirctl --server-addr "$LAPTOP" search \
   --format record \
@@ -364,8 +370,13 @@ Discovering agentic resources can be done through different interfaces depending
 **Input**
 
 ```bash
-# The skills on your laptop's node, and what each one does
+# Find skills on your laptop's node that you can trust, in one query:
+#   --trusted   provenance: the record has a signature that verifies
+#   --safe      scans: a security scanner checked the record and reported it safe
+#   --module    type: the record is an Agent Skill
 dirctl --server-addr "$LAPTOP" search \
+  --trusted \
+  --safe \
   --module core/language_model/agentskills \
   --format record \
   --output json \
@@ -375,12 +386,19 @@ dirctl --server-addr "$LAPTOP" search \
 **Output**
 
 ```text
-my-notes: Keeps my running notes on the repositories I work in, and recalls them when I return.
 pr-review: Reviews a pull request against the team's checklist and lists what must change before merge.
 release-notes: Drafts release notes from merged pull requests, grouped by feature, fix and breaking change.
 ```
 
-**What this shows:** the CLI can query for agentic resources, by filtering over attributes, requirements, or trust policies.
+Your node holds four records, and each filter leaves some of them out:
+
+| Filter | Leaves out | Why |
+| --- | --- | --- |
+| `--trusted` | `my-notes` | You never signed it |
+| `--safe` | `repo-wiki` | It was not scanned: the lab runs the skill scanner only |
+| `--module` | `repo-wiki` | It is an MCP server |
+
+**What this shows:** one query combines whether a record is signed, whether it was scanned, and what kind of resource it is.
 
 ### 5.2 With MCP, in a Harness
 
@@ -401,7 +419,7 @@ claude mcp add agntcy-dir \
   -- "$LAB/bin/dir-mcp"
 
 # Run a claude prompt to check available agentic resources
-claude -p "using the agntcy-dir MCP server, show me all agent skills" \
+claude -p "using the agntcy-dir MCP server, show me all trusted agent skills" \
   --mcp-config .mcp.json \
   --allowedTools "mcp__agntcy-dir"
 ```
