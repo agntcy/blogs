@@ -173,6 +173,8 @@ Record signature is: trusted
 
 **What this shows:** a team owns its agentic resources, while the platform enables others to discover and use them from one place.
 
+> **NOTE:** the lab signs with a key pair. Signing also works without a key: leave out `--key`, and `dirctl` signs with your OIDC identity through Sigstore, after a sign-in in your browser. The workflow in 2.2 signs the same way on GitHub, as the workflow itself.
+
 ### 2.2 From CI/CD
 
 **When:** a project publishes artifacts (e.g. on every merge) such as agentic resources, with no person and no stored key involved.
@@ -399,6 +401,8 @@ Your node holds four records, and each filter leaves some of them out:
 | `--module` | `repo-wiki` | It is an MCP server |
 
 **What this shows:** one query combines whether a record is signed, whether it was scanned, and what kind of resource it is.
+
+> **NOTE:** `--trusted` tells you that a signature verifies, not who signed. To check the signer, verify the record against the team's public key, as in 2.1, or against an OIDC identity when it was signed without a key: `dirctl verify <cid> --oidc-issuer <issuer> --oidc-subject <identity>`.
 
 ### 5.2 With MCP, in a Harness
 
