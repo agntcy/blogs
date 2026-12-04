@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/feed.xml" rel="self" type="application/atom+xml" /><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/" rel="alternate" type="text/html" /><updated>2026-12-04T15:17:23+00:00</updated><id>https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/feed.xml</id><title type="html">AGNTCY Blogs</title><subtitle>Building infrastructure for the Internet of Agents</subtitle><entry><title type="html">Agentic Resources Across Environments</title><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments.html" rel="alternate" type="text/html" title="Agentic Resources Across Environments" /><published>2026-12-03T09:00:00+00:00</published><updated>2026-12-03T09:00:00+00:00</updated><id>https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments</id><content type="html" xml:base="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments.html"><![CDATA[<p>Teams need a simple way to share and find agentic resources, whether they run locally, belong to
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/feed.xml" rel="self" type="application/atom+xml" /><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/" rel="alternate" type="text/html" /><updated>2026-12-04T15:27:20+00:00</updated><id>https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/feed.xml</id><title type="html">AGNTCY Blogs</title><subtitle>Building infrastructure for the Internet of Agents</subtitle><entry><title type="html">Agentic Resources Across Environments</title><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments.html" rel="alternate" type="text/html" title="Agentic Resources Across Environments" /><published>2026-12-03T09:00:00+00:00</published><updated>2026-12-03T09:00:00+00:00</updated><id>https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments</id><content type="html" xml:base="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments.html"><![CDATA[<p>Teams need a simple way to share and find agentic resources, whether they run locally, belong to
 their organization, or come from partners. AGNTCY connects these resources across platforms so
 people and applications can discover what is available and use it in their workflows.</p>
 
@@ -202,6 +202,10 @@ Record signature is: trusted
 </code></pre></div></div>
 
 <p><strong>What this shows:</strong> a team owns its agentic resources, while the platform enables others to discover and use them from one place.</p>
+
+<blockquote>
+  <p><strong>NOTE:</strong> the lab signs with a key pair. Signing also works without a key: leave out <code class="language-plaintext highlighter-rouge">--key</code>, and <code class="language-plaintext highlighter-rouge">dirctl</code> signs with your OIDC identity through Sigstore, after a sign-in in your browser. The workflow in 2.2 signs the same way on GitHub, as the workflow itself.</p>
+</blockquote>
 
 <h3 id="22-from-cicd">2.2 From CI/CD</h3>
 
@@ -461,6 +465,10 @@ release-notes: Drafts release notes from merged pull requests, grouped by featur
 </table>
 
 <p><strong>What this shows:</strong> one query combines whether a record is signed, whether it was scanned, and what kind of resource it is.</p>
+
+<blockquote>
+  <p><strong>NOTE:</strong> <code class="language-plaintext highlighter-rouge">--trusted</code> tells you that a signature verifies, not who signed. To check the signer, verify the record against the team’s public key, as in 2.1, or against an OIDC identity when it was signed without a key: <code class="language-plaintext highlighter-rouge">dirctl verify &lt;cid&gt; --oidc-issuer &lt;issuer&gt; --oidc-subject &lt;identity&gt;</code>.</p>
+</blockquote>
 
 <h3 id="52-with-mcp-in-a-harness">5.2 With MCP, in a Harness</h3>
 

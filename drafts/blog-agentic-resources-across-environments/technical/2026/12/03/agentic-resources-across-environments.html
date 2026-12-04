@@ -271,6 +271,10 @@ Record signature is: trusted
 
 <p><strong>What this shows:</strong> a team owns its agentic resources, while the platform enables others to discover and use them from one place.</p>
 
+<blockquote>
+  <p><strong>NOTE:</strong> the lab signs with a key pair. Signing also works without a key: leave out <code class="language-plaintext highlighter-rouge">--key</code>, and <code class="language-plaintext highlighter-rouge">dirctl</code> signs with your OIDC identity through Sigstore, after a sign-in in your browser. The workflow in 2.2 signs the same way on GitHub, as the workflow itself.</p>
+</blockquote>
+
 <h3 id="22-from-cicd">2.2 From CI/CD</h3>
 
 <p><strong>When:</strong> a project publishes artifacts (e.g. on every merge) such as agentic resources, with no person and no stored key involved.</p>
@@ -529,6 +533,10 @@ release-notes: Drafts release notes from merged pull requests, grouped by featur
 </table>
 
 <p><strong>What this shows:</strong> one query combines whether a record is signed, whether it was scanned, and what kind of resource it is.</p>
+
+<blockquote>
+  <p><strong>NOTE:</strong> <code class="language-plaintext highlighter-rouge">--trusted</code> tells you that a signature verifies, not who signed. To check the signer, verify the record against the team’s public key, as in 2.1, or against an OIDC identity when it was signed without a key: <code class="language-plaintext highlighter-rouge">dirctl verify &lt;cid&gt; --oidc-issuer &lt;issuer&gt; --oidc-subject &lt;identity&gt;</code>.</p>
+</blockquote>
 
 <h3 id="52-with-mcp-in-a-harness">5.2 With MCP, in a Harness</h3>
 
