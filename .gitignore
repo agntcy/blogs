@@ -12,3 +12,4 @@ presentations/*/site/
 slides_ed25519*
 .lycheecache
 lychee/out.md
+lychee-*.tar.gz
