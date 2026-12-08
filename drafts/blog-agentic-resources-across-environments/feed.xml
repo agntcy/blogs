@@ -1,596 +1,429 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/feed.xml" rel="self" type="application/atom+xml" /><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/" rel="alternate" type="text/html" /><updated>2026-12-04T15:27:20+00:00</updated><id>https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/feed.xml</id><title type="html">AGNTCY Blogs</title><subtitle>Building infrastructure for the Internet of Agents</subtitle><entry><title type="html">Agentic Resources Across Environments</title><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments.html" rel="alternate" type="text/html" title="Agentic Resources Across Environments" /><published>2026-12-03T09:00:00+00:00</published><updated>2026-12-03T09:00:00+00:00</updated><id>https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments</id><content type="html" xml:base="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments.html"><![CDATA[<p>Teams need a simple way to share and find agentic resources, whether they run locally, belong to
-their organization, or come from partners. AGNTCY connects these resources across platforms so
-people and applications can discover what is available and use it in their workflows.</p>
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/feed.xml" rel="self" type="application/atom+xml" /><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/" rel="alternate" type="text/html" /><updated>2026-12-08T12:26:10+00:00</updated><id>https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/feed.xml</id><title type="html">AGNTCY Blogs</title><subtitle>Building infrastructure for the Internet of Agents</subtitle><entry><title type="html">Agentic Resources Across Environments: Describe Once, Verify Everywhere</title><link href="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments.html" rel="alternate" type="text/html" title="Agentic Resources Across Environments: Describe Once, Verify Everywhere" /><published>2026-12-03T09:00:00+00:00</published><updated>2026-12-03T09:00:00+00:00</updated><id>https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments</id><content type="html" xml:base="https://blogs.agntcy.org/drafts/blog-agentic-resources-across-environments/technical/2026/12/03/agentic-resources-across-environments.html"><![CDATA[<p>The skill your coding agent loaded this morning came from somewhere. Who published it, has it changed since anyone looked, and who else can see it? Too often the answers live in a chat thread and someone’s memory, nowhere a machine can check.</p>
 
-<p>Teams publish resources through their existing tools and workflows. Each resource is described
-once in a standard format, making it discoverable through different interfaces
-without maintaining separate listings. This lab demonstrates that approach across local,
-organizational, and federated environments.</p>
+<p>An agentic resource, whether an Agent Skill, an MCP server or an A2A agent, should be described once, signed where it is built, tied to an owner who can prove who they are, and re-checked wherever it lands. The same record then serves your laptop, your platform and your partners, and search becomes the place where each environment applies its own trust policy. This post follows one skill, <code class="language-plaintext highlighter-rouge">release-notes</code>, from the team that writes it to a partner that uses it, with AGNTCY Directory.</p>
 
 <!--more-->
 
-<blockquote>
-  <p>The lab is used to demonstrate the capabilities of AGNTCY in a controlled environment, allowing
-the reader to follow along and gain hands-on experience.</p>
-</blockquote>
+<h2 id="agentic-resources-spread-faster-than-they-are-vetted">Agentic resources spread faster than they are vetted</h2>
 
-<h2 id="architecture">Architecture</h2>
+<p>A skill is a folder and an MCP server is a few lines of JSON, so both travel like dotfiles. Distribution is easy; vetting is not.</p>
+
+<p>The <code class="language-plaintext highlighter-rouge">postmark-mcp</code> npm package, a copy of Postmark’s own library, <a href="https://thehackernews.com/2025/09/first-malicious-mcp-server-found.html">added one line in version 1.0.16 that BCC’d every email it sent to an attacker</a>: a familiar name, quietly changed. Invariant Labs showed how a “rug pull” does the same to an MCP server, <a href="https://invariantlabs.ai/blog/mcp-security-notification">rewriting a tool’s description after the client approved it</a>. And Snyk, scanning 3,984 skills, <a href="https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/">found 76 malicious ones and a critical-level issue in 13.4%</a>.</p>
+
+<p>OWASP’s <a href="https://genai.owasp.org/agentic-applications-2026/asi04-agentic-supply-chain-vulnerabilities/">ASI04</a> guidance starts with “Sign and attest manifests, prompts, and tool definitions”, then adds pinning by content hash and emergency revocation. Sign, pin, revoke.</p>
+
+<p>The standards leave most of that to you. The <a href="https://modelcontextprotocol.io/registry/about">MCP Registry</a> holds public metadata and leaves private servers to a registry you host. <a href="https://agentskills.io">Agent Skills</a> is a folder format without signing. A2A <a href="https://a2a-protocol.org/latest/topics/agent-discovery/">does not prescribe a standard API for curated registries</a>. <a href="https://ai-catalog.io">AI Catalog</a> (a v0.9 release candidate) defines a catalog document at a well-known URL, and <a href="https://github.com/ards-project/ard-spec/blob/main/spec/ard.md">ARD</a> (a v0.91 proposal) adds a search API. Every layer standardizes description and lookup, and leaves private catalogs, trust policy and distribution to implementers.</p>
+
+<p>Directory works in that gap, importing these formats and <a href="/technical/2026/06/17/ai-catalog-over-directory.html">serving them back</a>. Its first job is one description per resource that cannot drift.</p>
+
+<h2 id="describe-once-as-a-record">Describe once, as a record</h2>
+
+<p>Directory’s unit is the record, an <a href="https://docs.agntcy.org/oasf/open-agentic-schema-framework/">OASF</a> document: name, version and description; skills and domains from the OASF taxonomy; optional locators and annotations; and modules for the type-specific payload of a skill, an MCP server or an A2A card.</p>
+
+<p>Nobody should write one by hand. <code class="language-plaintext highlighter-rouge">dirctl import</code> reads what a team already maintains, a skill folder’s <code class="language-plaintext highlighter-rouge">SKILL.md</code>, an MCP server description or an A2A AgentCard, translates it into the matching module, adds OASF skills and domains, and pushes the record to a node. The original file stays the source of truth.</p>
+
+<p>Here is the example the rest of this post follows. The platform-tools team at example.com publishes three resources, one of each type, and you keep one of your own:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Resource</th>
+      <th>What it does</th>
+      <th>Kept on</th>
+      <th>Who can find it</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">release-notes</code></td>
+      <td>Agent Skill: drafts release notes from merged pull requests</td>
+      <td>The platform, announced</td>
+      <td>The organization and its partners</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">repo-wiki</code></td>
+      <td>MCP server: answers questions about internal repositories</td>
+      <td>The platform</td>
+      <td>The organization</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">release-agent</code></td>
+      <td>A2A agent: prepares a release when another agent asks for one</td>
+      <td>The platform</td>
+      <td>The organization</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">my-notes</code></td>
+      <td>Agent Skill: your own note-taking conventions</td>
+      <td>Your laptop</td>
+      <td>You</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><code class="language-plaintext highlighter-rouge">release-notes</code> starts as a <code class="language-plaintext highlighter-rouge">SKILL.md</code> of a dozen lines in the team’s repository. Imported, and trimmed to the fields that matter here, it becomes:</p>
+
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"release-notes"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.1.0"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Drafts release notes from merged pull requests, grouped by feature, fix and breaking change."</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"skills"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+    </span><span class="p">{</span><span class="w"> </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"software_engineering/code_documentation/project_documentation"</span><span class="w"> </span><span class="p">}</span><span class="w">
+  </span><span class="p">],</span><span class="w">
+  </span><span class="nl">"annotations"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"agntcy.dir/owner"</span><span class="p">:</span><span class="w"> </span><span class="s2">"did:web:example.com:teams:platform-tools"</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"modules"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+    </span><span class="p">{</span><span class="w"> </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"core/language_model/agentskills"</span><span class="w"> </span><span class="p">}</span><span class="w">
+  </span><span class="p">]</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+
+<p>The description comes from the <code class="language-plaintext highlighter-rouge">SKILL.md</code>, and the module carries the translated skill itself, omitted here. The annotation is the team’s addition, written into the imported record before it is pushed: it declares who owns the skill, as an identity the team controls under the company’s domain. Declaring is not proving; the proof comes later, in a claim.</p>
+
+<p>An agent takes the same path. <code class="language-plaintext highlighter-rouge">release-agent</code> is a running service that other agents delegate releases to, described by the AgentCard it serves. <code class="language-plaintext highlighter-rouge">dirctl import --type=a2a</code> reads that card and produces a record of the same shape, trimmed the same way here, with the card carried in an <code class="language-plaintext highlighter-rouge">integration/a2a</code> module:</p>
+
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"release-agent"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.1.0"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Prepares a release on request: tags it and drafts its release notes."</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"annotations"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"agntcy.dir/owner"</span><span class="p">:</span><span class="w"> </span><span class="s2">"did:web:example.com:teams:platform-tools"</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"modules"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+    </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"integration/a2a"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">"card_data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"release-agent"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"supportedInterfaces"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+            </span><span class="p">{</span><span class="w"> </span><span class="nl">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://agents.example.com/release-agent"</span><span class="p">,</span><span class="w"> </span><span class="nl">"protocolBinding"</span><span class="p">:</span><span class="w"> </span><span class="s2">"HTTP+JSON"</span><span class="w"> </span><span class="p">}</span><span class="w">
+          </span><span class="p">],</span><span class="w">
+          </span><span class="nl">"skills"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+            </span><span class="p">{</span><span class="w"> </span><span class="nl">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"prepare_release"</span><span class="p">,</span><span class="w"> </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Prepare a release"</span><span class="w"> </span><span class="p">}</span><span class="w">
+          </span><span class="p">]</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+      </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">]</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+
+<p>The card says where the agent runs and what it can do; the record around it adds what every resource gets, whatever its type: an owner, OASF skills and domains, a CID, and everything that follows in this post.</p>
+
+<p>The record’s identity is its <a href="/technical/2026/02/19/dir-v1.html">CID</a>, a hash of its canonical JSON that is also its OCI digest. The same bytes have the same CID on every node; any change produces a new record with a new CID. A description cannot change under an identifier someone already approved, the structural answer to a rug pull. The declared owner is part of those bytes, so it cannot be swapped later either. The name, by contrast, is a label anyone can choose.</p>
+
+<p>A record that cannot change silently is only useful if every environment can hold it.</p>
+
+<h2 id="one-record-three-environments">One record, three environments</h2>
+
+<p>Every environment runs the same Directory Node software; what differs is the policy each one enforces.</p>
+
+<p>Your laptop runs a node next to your harness, started with <code class="language-plaintext highlighter-rouge">dirctl daemon start</code>. It holds <code class="language-plaintext highlighter-rouge">my-notes</code> beside copies of the organization’s resources and enforces none of the platform’s admission rules. Your harness talks to this node only: one integration point that keeps working when the platform is out of reach.</p>
+
+<p>The platform runs the organization’s node: the team’s CI publishes <code class="language-plaintext highlighter-rouge">release-notes</code>, <code class="language-plaintext highlighter-rouge">repo-wiki</code> and <code class="language-plaintext highlighter-rouge">release-agent</code> into it, admission policy decides what enters, and search policy decides what anyone can find.</p>
+
+<p>A partner runs its own node with its own policy, finds what your platform announces on a shared peer network, and copies what it wants: here, only <code class="language-plaintext highlighter-rouge">release-notes</code>.</p>
 
 <pre><code class="language-mermaid">flowchart LR
-    subgraph LOCAL["Your machine · local"]
-        YOU["You"]
-        HARNESS["Harness"]
-        LAPTOP[("Laptop&lt;br/&gt;Directory Node")]
-        LOCAL_POLICY["Local policy"]
+    subgraph ORG["example.com"]
+        CI["platform-tools CI"]
+        PLATFORM[("&lt;b&gt;Platform node&lt;/b&gt;&lt;br/&gt;release-notes&lt;br/&gt;repo-wiki&lt;br/&gt;release-agent")]
     end
-    subgraph ORG["Your organization · platform"]
-        TEAMS["Teams / Apps / Agents"]
-        PLATFORM[("Platform&lt;br/&gt;Directory Node")]
-        PLATFORM_POLICY["Platform policy"]
+    subgraph MACHINE["Your laptop"]
+        LOCAL[("&lt;b&gt;Local node&lt;/b&gt;&lt;br/&gt;my-notes&lt;br/&gt;+ copies of the platform's")]
+        HARNESS["Coding agent"]
     end
-    subgraph PARTNER_ORG["Partner organization · federated"]
-        PARTNER[("Partner&lt;br/&gt;Directory Node")]
-        PARTNER_POLICY["Partner organization policy"]
+    NETWORK(["Peer network"])
+    subgraph PARTNER_ORG["Partner organization"]
+        PARTNER[("&lt;b&gt;Partner node&lt;/b&gt;&lt;br/&gt;copy of release-notes")]
     end
 
-    LOCAL_POLICY -- "manage" --&gt; LAPTOP
-    PLATFORM_POLICY -- "manage" --&gt; PLATFORM
-    PARTNER_POLICY -- "manage" --&gt; PARTNER
+    CI --&gt;|"1. import, sign, claim"| PLATFORM
+    PLATFORM --&gt;|"2. sync"| LOCAL
+    HARNESS --&gt;|"3. search over MCP"| LOCAL
+    LOCAL --&gt;|"4. install"| HARNESS
+    PLATFORM -.-&gt;|"5. announce release-notes"| NETWORK
+    NETWORK -.-&gt;|"6. found by the partner"| PARTNER
+    PLATFORM --&gt;|"7. sync"| PARTNER
 
-    YOU -- "via CLI" --&gt; LAPTOP
-    HARNESS -- "via MCP" --&gt; LAPTOP
-    PLATFORM -- "sync" --&gt; LAPTOP
-    TEAMS -- "publish, sign" --&gt; PLATFORM
-    PLATFORM -. "announce" .-&gt; PARTNER
-    PLATFORM -- "sync" --&gt; PARTNER
+    classDef dirnode fill:#0251af,stroke:#0251af,color:#f3f6fd
+    classDef person fill:#03142b,stroke:#0251af,color:#f3f6fd
+    classDef network fill:#fbaf46,stroke:#fbaf46,color:#03142b
+    class PLATFORM,LOCAL,PARTNER dirnode
+    class CI,HARNESS person
+    class NETWORK network
 </code></pre>
 
-<p>Your harness talks only to the node on your machine. From there, it can access local resources and synchronize with the platform and federated nodes as needed.</p>
+<p>Records move by sync, which the receiving node always starts: your laptop’s node fetches everything the platform holds, or only the CIDs you list, with their referrers, so they arrive with the same CIDs, signatures, keys and claims.</p>
+
+<p>A sync is a copy, not a proxy. Think <code class="language-plaintext highlighter-rouge">git fetch</code>: later pushes arrive only with the next sync, reads never fall through to the remote, and the copies outlive the sync job.</p>
+
+<p>Each node still decides for itself: a copy becomes searchable only after it passes the receiving node’s index policies, while push-time rules govern pushes only. <a href="/technical/directory/2026/08/10/dirctl-context-oidc-gateway.html">dirctl contexts</a> switch your CLI between nodes.</p>
+
+<p>A copy is only as trustworthy as the proof that travels with it.</p>
+
+<h2 id="publishers-prove-platforms-decide">Publishers prove, platforms decide</h2>
+
+<p>Trust has two halves owned by different people: the publisher proves what it shipped and who stands behind it, and each platform decides what it accepts.</p>
+
+<p>The first proof is a signature, made on the client, at the source. <code class="language-plaintext highlighter-rouge">dirctl sign</code> signs the record’s CID, binding the signature to that exact content, and attaches signature and public key to the record. It uses a cosign key pair, or signs keyless through <a href="https://docs.sigstore.dev/cosign/signing/overview/">Sigstore</a>, which “associates identities, rather than keys, with an artifact signature” via an OIDC login, a short-lived certificate and a transparency-log entry.</p>
+
+<p>Keyless signing makes CI the right place to sign. On every merge to <code class="language-plaintext highlighter-rouge">main</code>, the <code class="language-plaintext highlighter-rouge">release-notes</code> repository’s workflow imports the skill with <code class="language-plaintext highlighter-rouge">--dry-run</code> to get the record, adds the owner annotation, pushes it, then signs it with Directory’s <code class="language-plaintext highlighter-rouge">sign-record</code> action as the workflow’s own GitHub identity. The job needs <code class="language-plaintext highlighter-rouge">id-token: write</code> and no stored signing key, the move <a href="https://github.blog/changelog/2025-07-31-npm-trusted-publishing-with-oidc-is-generally-available/">npm trusted publishing</a> made for packages in 2025.</p>
+
+<p>A signature guarantees that these exact bytes were signed by this key or identity, not who the record is or who answers for it. That is the second proof: identity. A record declares two subjects in its annotations, its own identity in <code class="language-plaintext highlighter-rouge">agntcy.dir/identity</code> and its owner in <code class="language-plaintext highlighter-rouge">agntcy.dir/owner</code>. A subject is a DNS name, an HTTPS origin, a DID, a SPIFFE ID or an Agent Name Service name, and whoever controls it proves the declaration with a claim. <code class="language-plaintext highlighter-rouge">dirctl identity claim</code> signs a statement naming the record’s CID, the role and the subject, with a key the subject publishes, or, for SPIFFE and Agent Name Service subjects, the key of a certificate the claim carries, and attaches it to the record.</p>
+
+<p>For <code class="language-plaintext highlighter-rouge">release-notes</code>, the workflow’s last step is an ownership claim for <code class="language-plaintext highlighter-rouge">did:web:example.com:teams:platform-tools</code>, signed with a key listed in the team’s DID document on example.com. Because the CID and the role are signed, a claim cannot be replayed onto another record. Anyone can attach a claim to any record, so only one for the declared subject that verifies against that subject’s own keys counts. <a href="https://dir.agntcy.org/latest/dir/dir-component-identity/">Identity and ownership claims</a> lists how each kind of subject is resolved.</p>
+
+<p>Neither proof says the skill is safe, or that you should accept its signer or owner. That is the verifier’s call.</p>
+
+<p>Admission is the platform’s half. A policy is a named rule on operations such as push, index or search, enforced or run in shadow mode to log what it would refuse. Policies live in the node’s configuration under <code class="language-plaintext highlighter-rouge">policy</code>; the platform’s admission rules are:</p>
+
+<div class="language-yaml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="na">policy</span><span class="pi">:</span>
+  <span class="na">operations</span><span class="pi">:</span>
+    <span class="c1"># Every record, however it arrives, must be valid OASF</span>
+    <span class="pi">-</span> <span class="na">provider</span><span class="pi">:</span> <span class="s">oasf</span>
+      <span class="na">name</span><span class="pi">:</span> <span class="s">schema</span>
+      <span class="na">op</span><span class="pi">:</span> <span class="pi">[</span><span class="s2">"</span><span class="s">push"</span><span class="pi">,</span> <span class="s2">"</span><span class="s">autosync"</span><span class="pi">,</span> <span class="s2">"</span><span class="s">index"</span><span class="pi">]</span>
+      <span class="na">schema_url</span><span class="pi">:</span> <span class="s2">"</span><span class="s">https://schema.oasf.outshift.com"</span>
+
+    <span class="c1"># Every pushed record must declare an owner under example.com</span>
+    <span class="pi">-</span> <span class="na">provider</span><span class="pi">:</span> <span class="s">cel</span>
+      <span class="na">name</span><span class="pi">:</span> <span class="s">require-org-owner</span>
+      <span class="na">op</span><span class="pi">:</span> <span class="pi">[</span><span class="s2">"</span><span class="s">push"</span><span class="pi">]</span>
+      <span class="na">expressions</span><span class="pi">:</span>
+        <span class="pi">-</span> <span class="s1">'</span><span class="s">has(record.annotations)</span><span class="nv"> </span><span class="s">&amp;&amp;</span><span class="nv"> </span><span class="s">"agntcy.dir/owner"</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">record.annotations'</span>
+        <span class="pi">-</span> <span class="s1">'</span><span class="s">record.annotations["agntcy.dir/owner"].startsWith("did:web:example.com:")'</span>
+</code></pre></div></div>
+
+<p>Push <code class="language-plaintext highlighter-rouge">my-notes</code> there and it fails with <code class="language-plaintext highlighter-rouge">CEL expression evaluated to false</code>: it declares no owner. Admission can only check the declaration, though. The claim is verified later, and again on a schedule, by every node that holds the record and runs claim verification.</p>
+
+<p>None of this decides what your agent uses.</p>
+
+<h2 id="search-is-where-trust-is-applied">Search is where trust is applied</h2>
+
+<p>Your agent uses whatever a search returns. Install applies no signature, identity or scan check of its own, so trust has to be settled by the time the query runs. It builds up in layers:</p>
+
+<pre><code class="language-mermaid">flowchart LR
+    ARRIVE["Record arrives&lt;br/&gt;by push or sync"]
+    subgraph CHECKS["Checked by the node, in the background"]
+        SIG["&lt;b&gt;Signature&lt;/b&gt;&lt;br/&gt;--trusted"]
+        CLAIMS["&lt;b&gt;Identity and owner claims&lt;/b&gt;&lt;br/&gt;--owner, --owner-verified"]
+        SCANS["&lt;b&gt;Security scans&lt;/b&gt;&lt;br/&gt;--safe"]
+    end
+    INDEX[("Search index")]
+    POLICY[/"Operator's search policy"\]
+    QUERY["Your query"]
+    INSTALL["Install into a harness"]
+    VERIFY["&lt;b&gt;dirctl verify&lt;/b&gt;&lt;br/&gt;on your machine"]
+
+    ARRIVE --&gt; SIG &amp; CLAIMS &amp; SCANS --&gt; INDEX
+    INDEX --&gt; POLICY --&gt; QUERY --&gt; INSTALL
+    VERIFY -.-&gt;|"re-checks, without the index"| INSTALL
+
+    classDef check fill:#0251af,stroke:#0251af,color:#f3f6fd
+    classDef gate fill:#fbaf46,stroke:#fbaf46,color:#03142b
+    class SIG,CLAIMS,SCANS check
+    class POLICY,VERIFY gate
+</code></pre>
+
+<p>Local search asks one node about its own records and never touches the network: it queries a SQL index the node fills from its store, covering every record however it arrived.</p>
+
+<p>The index holds each record’s name, version, skills, domains, module names, locators, authors, annotations and creation time, plus the status the node computes itself for signatures, claims and scans. It cannot filter on anything inside a module’s data, such as the translated <code class="language-plaintext highlighter-rouge">SKILL.md</code>, so a field that must be filterable, a team or a cost center, belongs in an annotation.</p>
+
+<p>Different filter types are ANDed, repeated values of one filter are ORed, and each exclusion adds an AND NOT. Strings match case-insensitively and exactly unless they contain a wildcard; authors always match as substrings. Version comparisons compare strings, not semver, so <code class="language-plaintext highlighter-rouge">1.10.0</code> sorts below <code class="language-plaintext highlighter-rouge">1.9.0</code>, and repeated ones narrow to a range.</p>
+
+<p>Three kinds of status carry trust, and each answers one question:</p>
 
 <table>
   <thead>
     <tr>
-      <th>Mode</th>
-      <th>What it is for</th>
+      <th>Question</th>
+      <th>What the node checks</th>
+      <th>Filters</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td><strong>Local</strong></td>
-      <td>Your own resources, plus a copy of the organization’s, next to your harness</td>
+      <td>Were these exact bytes signed?</td>
+      <td>A signature over the CID verifies, against the attached key or Sigstore’s public root</td>
+      <td><code class="language-plaintext highlighter-rouge">--trusted</code></td>
     </tr>
     <tr>
-      <td><strong>Platform</strong></td>
-      <td>One catalog that teams publish to. It admits only records that satisfy platform policies</td>
+      <td>Who is it, and who owns it?</td>
+      <td>The identity and ownership claims the record declares verify against the keys their subjects publish</td>
+      <td><code class="language-plaintext highlighter-rouge">--identity</code>, <code class="language-plaintext highlighter-rouge">--owner</code>, <code class="language-plaintext highlighter-rouge">--identity-verified</code>, <code class="language-plaintext highlighter-rouge">--owner-verified</code></td>
     </tr>
     <tr>
-      <td><strong>Federated</strong></td>
-      <td>Finds what the platform announces on the peer network, and copies it with its signature</td>
+      <td>Did any scan find a problem?</td>
+      <td>At least one scanner reached a verdict, and none reported the record unsafe</td>
+      <td><code class="language-plaintext highlighter-rouge">--safe</code>, <code class="language-plaintext highlighter-rouge">--scan-severity</code></td>
     </tr>
   </tbody>
 </table>
 
-<hr />
+<p>Each is narrower than it sounds. <code class="language-plaintext highlighter-rouge">--trusted</code> says that a signature verifies, not whose: with a key, anyone can produce one. <code class="language-plaintext highlighter-rouge">--owner</code> and <code class="language-plaintext highlighter-rouge">--identity</code> match the subject a record declares, wildcards allowed, once a claim for it has been checked, whether that claim verified or failed, so pair them with <code class="language-plaintext highlighter-rouge">--owner-verified</code> or <code class="language-plaintext highlighter-rouge">--identity-verified</code> (<code class="language-plaintext highlighter-rouge">--verified</code> is shorthand for the owner check). <code class="language-plaintext highlighter-rouge">--safe</code> leaves out records no scanner could judge.</p>
 
-<h2 id="1-set-up-the-environment">1. Set up the environment</h2>
+<p>Each node computes this status in the background and rechecks it on a schedule: claims are verified again on every run of the node’s identity task, every minute on the <code class="language-plaintext highlighter-rouge">dirctl daemon</code> and hourly by default on a deployed node, where the operator turns the task on, so a rotated key or a revoked trust bundle shows up on the next run. A copy synced to your laptop is checked by your laptop: signature and claim status are always computed locally, and a peer’s scan reports count only when autosync brings them, marked as imported. Scanning itself is off by default on a laptop node. Each type has its own scanner: the skill scanner reads the skill bundle, the MCP scanner the server’s source repository, and the A2A scanner the AgentCard.</p>
 
-<p>The setup script initializes the lab environment by setting up the necessary tools, services, and environment configuration that are required for this lab. Everything it starts runs on your machine.</p>
+<p>A query states what this use needs, down to who must own the record:</p>
 
-<p><strong>Prerequisites</strong></p>
-
-<ul>
-  <li>Docker, running</li>
-  <li><code class="language-plaintext highlighter-rouge">cosign</code>, <code class="language-plaintext highlighter-rouge">jq</code>, <code class="language-plaintext highlighter-rouge">curl</code> and <code class="language-plaintext highlighter-rouge">uv</code></li>
-  <li>Internet access: the setup downloads <code class="language-plaintext highlighter-rouge">dirctl</code>, <code class="language-plaintext highlighter-rouge">dir-mcp</code>, the skill scanner, the OASF schema, and container images</li>
-  <li>Claude Code CLI (<code class="language-plaintext highlighter-rouge">claude</code>), signed in</li>
-  <li>Node.js with <code class="language-plaintext highlighter-rouge">npx</code>, as the <code class="language-plaintext highlighter-rouge">repo-wiki</code> record starts a third-party MCP server through <code class="language-plaintext highlighter-rouge">npx mcp-remote</code></li>
-</ul>
-
-<p>The lab’s files live in the <code class="language-plaintext highlighter-rouge">labs/agentic-resources-across-environments</code> folder of <a href="https://github.com/agntcy/blogs">this blog’s repository</a>:</p>
-
-<table>
-  <thead>
-    <tr>
-      <th>File</th>
-      <th>What it is</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code class="language-plaintext highlighter-rouge">nodes/</code></td>
-      <td>Configuration for each node: <code class="language-plaintext highlighter-rouge">platform.yaml</code>, <code class="language-plaintext highlighter-rouge">partner.yaml</code> and <code class="language-plaintext highlighter-rouge">laptop.yaml</code></td>
-    </tr>
-    <tr>
-      <td><code class="language-plaintext highlighter-rouge">schema/caipe/</code></td>
-      <td>Sample OASF extension for the CAIPE platform module</td>
-    </tr>
-    <tr>
-      <td><code class="language-plaintext highlighter-rouge">platform-tools/</code></td>
-      <td>Sample platform team repository with agentic resources</td>
-    </tr>
-    <tr>
-      <td><code class="language-plaintext highlighter-rouge">private-tools/</code></td>
-      <td>Sample local tools repository with agentic resources</td>
-    </tr>
-    <tr>
-      <td><code class="language-plaintext highlighter-rouge">pipelines/</code></td>
-      <td>The CI/CD workflows, and the sample scripts they run</td>
-    </tr>
-  </tbody>
-</table>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>git clone <span class="nt">--depth</span> 1 https://github.com/agntcy/blogs
-<span class="nb">cd </span>blogs/labs/agentic-resources-across-environments
-<span class="nb">source </span>setup.sh
-</code></pre></div></div>
-
-<p><strong>Output</strong></p>
-
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>caipe
-platform ready
-partner ready
-laptop ready
-</code></pre></div></div>
-
-<p><strong>What this shows:</strong> the setup shows how a sample environment can be configured, alongside tools, deployments, and schemas required for the lab.</p>
-
-<hr />
-
-<h2 id="2-publish">2. Publish</h2>
-
-<p>There are three ways to publish to the platform: from the CLI, from CI/CD, and directly from applications via SDKs.</p>
-
-<h3 id="21-from-the-cli">2.1 From the CLI</h3>
-
-<p><strong>When:</strong> a team publishes agentic resources they would like to share: a skill folder with its <code class="language-plaintext highlighter-rouge">SKILL.md</code>, an MCP server with <code class="language-plaintext highlighter-rouge">server.json</code>, or an A2A <code class="language-plaintext highlighter-rouge">card.json</code>.</p>
-
-<p>This is done with <code class="language-plaintext highlighter-rouge">dirctl import</code>, which turns each input into an OASF record. As the platform requires additional data, the team also adds the <code class="language-plaintext highlighter-rouge">core/caipe_platform</code> module to each record before pushing and signing them.</p>
-
-<blockquote>
-  <p><strong>NOTE</strong>: Embedding additional modules during import is not yet possible, and in this example this is done manually with <code class="language-plaintext highlighter-rouge">jq</code> after the initial import.</p>
-</blockquote>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 1. The team's skill and MCP server, each turned into an OASF record in imported/</span>
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> import <span class="se">\</span>
-  <span class="nt">--config</span> platform-tools/import.config.yaml <span class="se">\</span>
-  <span class="nt">--type</span> agent-skill <span class="se">\</span>
-  <span class="nt">--file-path</span> platform-tools/skills/release-notes <span class="se">\</span>
-  <span class="nt">--dry-run</span> <span class="se">\</span>
-  <span class="nt">--output-dir</span> imported <span class="o">&gt;</span> /dev/null
-
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> import <span class="se">\</span>
-  <span class="nt">--config</span> platform-tools/import.config.yaml <span class="se">\</span>
-  <span class="nt">--type</span> mcp <span class="se">\</span>
-  <span class="nt">--file-path</span> platform-tools/mcp/repo-wiki.json <span class="se">\</span>
-  <span class="nt">--dry-run</span> <span class="se">\</span>
-  <span class="nt">--output-dir</span> imported <span class="o">&gt;</span> /dev/null
-
-<span class="c"># 2. The platform fields added to both: release-notes is meant for partners too, repo-wiki for the org</span>
-<span class="c">#</span>
-<span class="c"># This is a workaround for now, until embedding modules during import is supported.</span>
-jq <span class="nt">-s</span> <span class="s1">'sort_by(.name) | map(.modules += [{
-         name: "core/caipe_platform", id: 9970101,
-         data: {owner: "alice@example.com", team: "platform-tools",
-                visibility: (if .name == "release-notes" then "partners" else "org" end)}
-       }])'</span> imported/<span class="k">*</span>.json <span class="o">&gt;</span> platform.json
-
-<span class="c"># 3. Both records signed with the team's key and pushed to the platform</span>
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> import <span class="se">\</span>
-  <span class="nt">--config</span> platform-tools/import.config.yaml <span class="se">\</span>
-  <span class="nt">--type</span> oasf <span class="se">\</span>
-  <span class="nt">--file-path</span> platform.json <span class="se">\</span>
-  <span class="nt">--sign</span> <span class="se">\</span>
-  <span class="nt">--key</span> platform-tools.key <span class="se">\</span>
-  <span class="nt">--output-cids</span> published.txt | <span class="nb">grep</span> <span class="nt">-e</span> Imported <span class="nt">-e</span> Failed
-
-<span class="c"># 4. Anyone with the team's public key checks each one</span>
-<span class="k">for </span>cid <span class="k">in</span> <span class="si">$(</span><span class="nb">cat </span>published.txt<span class="si">)</span><span class="p">;</span> <span class="k">do
-  </span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> verify <span class="s2">"</span><span class="nv">$cid</span><span class="s2">"</span> <span class="nt">--key</span> platform-tools.pub | <span class="nb">head</span> <span class="nt">-1</span>
-<span class="k">done</span>
-</code></pre></div></div>
-
-<p><strong>Output</strong></p>
-
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Imported:        2
-Failed:          0
-Record signature is: trusted
-Record signature is: trusted
-</code></pre></div></div>
-
-<p><strong>What this shows:</strong> a team owns its agentic resources, while the platform enables others to discover and use them from one place.</p>
-
-<blockquote>
-  <p><strong>NOTE:</strong> the lab signs with a key pair. Signing also works without a key: leave out <code class="language-plaintext highlighter-rouge">--key</code>, and <code class="language-plaintext highlighter-rouge">dirctl</code> signs with your OIDC identity through Sigstore, after a sign-in in your browser. The workflow in 2.2 signs the same way on GitHub, as the workflow itself.</p>
-</blockquote>
-
-<h3 id="22-from-cicd">2.2 From CI/CD</h3>
-
-<p><strong>When:</strong> a project publishes artifacts (e.g. on every merge) such as agentic resources, with no person and no stored key involved.</p>
-
-<p>The sample pipeline demonstrates how agentic resources are published automatically. A reusable GitHub workflow manages the full cycle of importing, signing, and publishing records to the platform from the repository associated with an agentic artifact such as an MCP server or an Agent Skill. In the lab, the workflow’s script runs from your terminal and signs with the team’s key; on GitHub, the workflow signs keyless with its own identity.</p>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># The workflow's script on the team's repository, signing with the team's key</span>
-<span class="nv">DIRECTORY_CLIENT_SERVER_ADDRESS</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> <span class="se">\</span>
-<span class="nv">OWNER</span><span class="o">=</span>alice@example.com <span class="se">\</span>
-<span class="nv">TEAM</span><span class="o">=</span>platform-tools <span class="se">\</span>
-<span class="nv">VISIBILITY</span><span class="o">=</span>org <span class="se">\</span>
-<span class="nv">SIGNING_KEY</span><span class="o">=</span>platform-tools.key <span class="se">\</span>
-  <span class="s2">"</span><span class="nv">$DEMO</span><span class="s2">/pipelines/publish-records.sh"</span> platform-tools
-</code></pre></div></div>
-
-<p><strong>Output</strong></p>
-
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>skipped   release-notes:1.0.0, already on the platform
-skipped   repo-wiki:1.0.0, already on the platform
-published pr-review:1.0.0 baearei…
-</code></pre></div></div>
-
-<p><strong>What this shows:</strong> publishing becomes part of the team’s delivery. The release pipeline publishes managed agentic resources, and the workflow’s own identity signs it.</p>
-
-<h3 id="23-from-applications">2.3 From applications</h3>
-
-<p><strong>When:</strong> an application needs to publish agentic resources directly to the platform.</p>
-
-<p>The application may want to publish agentic resources during its operation (e.g. dynamically produced Agent Skills), or may want to self-register itself (e.g. as an A2A server) so that others can discover, install, or delegate tasks to it.</p>
-
-<p>This is handled using the provided SDKs, which allow applications to interact with Directory Node programmatically, including publishing agentic resources and self-registering as services.</p>
-
-<p>An example is available at <a href="https://github.com/agntcy/dir/tree/main/server/skill">agntcy/dir/server/skill</a>.</p>
-
-<hr />
-
-<h2 id="3-keep-resources-local-or-share-them">3. Keep resources local, or share them</h2>
-
-<p><strong>When:</strong> you decide who a resource is for.</p>
-
-<table>
-  <thead>
-    <tr>
-      <th>Meant for</th>
-      <th>Where the record goes</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Only you</td>
-      <td>Your laptop’s node</td>
-    </tr>
-    <tr>
-      <td>Your organization</td>
-      <td>The platform’s node, with the platform fields</td>
-    </tr>
-    <tr>
-      <td>Across organizations</td>
-      <td>The platform’s node, announced on the peer network (<a href="#42-a-partner-discovers-across-organizations">4.2</a>)</td>
-    </tr>
-  </tbody>
-</table>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Only you: your own skill, imported into your laptop's node</span>
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> import <span class="se">\</span>
-  <span class="nt">--config</span> platform-tools/import.config.yaml <span class="se">\</span>
-  <span class="nt">--type</span> agent-skill <span class="se">\</span>
-  <span class="nt">--file-path</span> private-tools/my-notes | <span class="nb">grep </span>Imported
-
-<span class="c"># The platform refuses it: it carries no platform fields</span>
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> import <span class="se">\</span>
-  <span class="nt">--config</span> platform-tools/import.config.yaml <span class="se">\</span>
-  <span class="nt">--type</span> agent-skill <span class="se">\</span>
-  <span class="nt">--file-path</span> private-tools/my-notes | <span class="nb">grep</span> <span class="nt">-e</span> Imported <span class="nt">-e</span> CEL
-
-<span class="c"># What each node holds</span>
-<span class="nb">echo</span> <span class="s2">"laptop:   </span><span class="si">$(</span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="nt">--format</span> record <span class="nt">--output</span> json <span class="se">\</span>
-  | jq <span class="nt">-r</span> <span class="s1">'[.[].data.name] | sort | join(", ")'</span><span class="si">)</span><span class="s2">"</span>
-<span class="nb">echo</span> <span class="s2">"platform: </span><span class="si">$(</span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> search <span class="nt">--format</span> record <span class="nt">--output</span> json <span class="se">\</span>
-  | jq <span class="nt">-r</span> <span class="s1">'[.[].data.name] | sort | join(", ")'</span><span class="si">)</span><span class="s2">"</span>
-</code></pre></div></div>
-
-<p><strong>Output</strong></p>
-
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Imported:        1
-Imported:        0
-  - failed to receive: rpc error: code = InvalidArgument desc = record validation failed: [ERROR: CEL expression evaluated to false: record.modules.exists(m, m.name == "core/caipe_platform")]
-laptop:   my-notes
-platform: pr-review, release-notes, repo-wiki
-</code></pre></div></div>
-
-<p><strong>What this shows:</strong> a node holds what was put on it. Your laptop takes anything you push to it; the platform takes only records with its fields, and those are what the organization sees.</p>
-
-<hr />
-
-<h2 id="4-modes-in-action">4. Modes in action</h2>
-
-<h3 id="41-synchronize-records-you-need-locally">4.1 Synchronize records you need locally</h3>
-
-<p><strong>When:</strong> you want the organization’s resources next to your harness, even when the platform is out of reach.</p>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Your laptop's node copies everything the platform holds</span>
-<span class="nv">SYNC_ID</span><span class="o">=</span><span class="si">$(</span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> <span class="nb">sync </span>create <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> <span class="nt">-o</span> raw<span class="si">)</span>
-
-<span class="k">until </span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> <span class="nb">sync </span>status <span class="s2">"</span><span class="nv">$SYNC_ID</span><span class="s2">"</span> <span class="nt">-o</span> raw <span class="se">\</span>
-  | <span class="nb">grep</span> <span class="nt">-q</span> <span class="s1">'SYNC_STATUS_COMPLETED'</span><span class="p">;</span> <span class="k">do </span><span class="nb">sleep </span>10<span class="p">;</span> <span class="k">done</span>
-
-<span class="c"># The copies are searchable a few seconds after the sync completes: wait for all four records</span>
-<span class="k">until</span> <span class="o">[</span> <span class="s2">"</span><span class="si">$(</span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="nt">--output</span> raw | <span class="nb">wc</span> <span class="nt">-l</span><span class="si">)</span><span class="s2">"</span> <span class="nt">-ge</span> 4 <span class="o">]</span><span class="p">;</span> <span class="k">do </span><span class="nb">sleep </span>2<span class="p">;</span> <span class="k">done</span>
-
-<span class="c"># Your node then checks each signature and scans each skill: wait for the team's two skills</span>
-<span class="k">until </span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="nt">--trusted</span> <span class="nt">--safe</span> <span class="nt">--output</span> json <span class="se">\</span>
-        | jq <span class="nt">-e</span> <span class="s1">'length &gt;= 2'</span> <span class="o">&gt;</span> /dev/null<span class="p">;</span> <span class="k">do
-  </span><span class="nb">sleep </span>2
-<span class="k">done</span>
-
-<span class="c"># Everything on your laptop now: yours, and the organization's with their team</span>
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="se">\</span>
-  <span class="nt">--format</span> record <span class="se">\</span>
-  <span class="nt">--output</span> json <span class="se">\</span>
-  | jq <span class="nt">-r</span> <span class="s1">'.[].data | "\(.name): \((.modules[] | select(.name == "core/caipe_platform")
-      | "team \(.data.team)") // "yours")"'</span> <span class="se">\</span>
-  | <span class="nb">sort</span>
-</code></pre></div></div>
-
-<p><strong>Output</strong></p>
-
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>my-notes: yours
-pr-review: team platform-tools
-release-notes: team platform-tools
-repo-wiki: team platform-tools
-</code></pre></div></div>
-
-<p><strong>What this shows:</strong> your node holds your own resources and a copy of the organization’s, with the same CIDs and signatures. Your harness reads them all from one place.</p>
-
-<blockquote>
-  <p><strong>NOTE:</strong> a sync copies once; it is not a live cache. Later records arrive with the next sync, or by autosync, which follows only what the platform announces.</p>
-</blockquote>
-
-<h3 id="42-a-partner-discovers-across-organizations">4.2 A partner discovers across organizations</h3>
-
-<p><strong>When:</strong> the platform shares chosen resources with another organization, such as records marked with <code class="language-plaintext highlighter-rouge">partners</code> through the platform module data.</p>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># The platform announces release-notes on the peer network</span>
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> routing publish <span class="se">\</span>
-  <span class="s2">"</span><span class="si">$(</span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PLATFORM</span><span class="s2">"</span> search <span class="nt">--name</span> release-notes <span class="nt">--output</span> raw<span class="si">)</span><span class="s2">"</span> <span class="o">&gt;</span> /dev/null
-
-<span class="c"># The partner searches the network for Agent Skills</span>
-<span class="k">until </span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PARTNER</span><span class="s2">"</span> routing search <span class="se">\</span>
-        <span class="nt">--module</span> core/language_model/agentskills <span class="se">\</span>
-        <span class="nt">--output</span> json <span class="se">\</span>
-        | jq <span class="nt">-er</span> <span class="s1">'.[] | "skill \(.record_ref.cid) from \(.peer.addrs | join(" "))"'</span><span class="p">;</span> <span class="k">do
-  </span><span class="nb">sleep </span>2
-<span class="k">done</span>
-
-<span class="c"># The partner searches the network for MCP servers</span>
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PARTNER</span><span class="s2">"</span> routing search <span class="nt">--module</span> integration/mcp
-
-<span class="c"># The partner copies what it found</span>
-<span class="nv">SYNC_ID</span><span class="o">=</span><span class="si">$(</span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PARTNER</span><span class="s2">"</span> routing search <span class="se">\</span>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Agent Skills owned by the platform-tools team, with that ownership proven,</span>
+<span class="c"># a signature that verifies, and scans that found nothing unsafe</span>
+dirctl search <span class="se">\</span>
   <span class="nt">--module</span> core/language_model/agentskills <span class="se">\</span>
-  <span class="nt">--output</span> json <span class="se">\</span>
-  | dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PARTNER</span><span class="s2">"</span> <span class="nb">sync </span>create <span class="nt">--stdin</span> <span class="nt">-o</span> raw<span class="si">)</span>
-
-<span class="k">until </span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PARTNER</span><span class="s2">"</span> <span class="nb">sync </span>status <span class="s2">"</span><span class="nv">$SYNC_ID</span><span class="s2">"</span> <span class="nt">-o</span> raw <span class="se">\</span>
-  | <span class="nb">grep</span> <span class="nt">-q</span> <span class="s1">'SYNC_STATUS_COMPLETED'</span><span class="p">;</span> <span class="k">do </span><span class="nb">sleep </span>10<span class="p">;</span> <span class="k">done</span>
-
-<span class="c"># The partner verifies the record came from the platform. A copied record's signature arrives</span>
-<span class="c"># a few seconds after the record, so the check repeats until it passes</span>
-<span class="k">until </span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PARTNER</span><span class="s2">"</span> verify <span class="se">\</span>
-        <span class="s2">"</span><span class="si">$(</span>dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$PARTNER</span><span class="s2">"</span> search <span class="nt">--name</span> release-notes <span class="nt">--output</span> raw<span class="si">)</span><span class="s2">"</span> <span class="se">\</span>
-        <span class="nt">--key</span> platform-tools.pub | <span class="nb">grep</span> <span class="s1">': trusted'</span><span class="p">;</span> <span class="k">do
-  </span><span class="nb">sleep </span>2
-<span class="k">done</span>
+  <span class="nt">--owner</span> <span class="s1">'did:web:example.com:teams:platform-tools'</span> <span class="se">\</span>
+  <span class="nt">--owner-verified</span> <span class="se">\</span>
+  <span class="nt">--trusted</span> <span class="se">\</span>
+  <span class="nt">--safe</span>
 </code></pre></div></div>
 
-<p><strong>Output</strong></p>
+<p>Run on your laptop’s node with scanning turned on, it returns <code class="language-plaintext highlighter-rouge">release-notes</code> alone: <code class="language-plaintext highlighter-rouge">my-notes</code> declares no owner and was never signed, <code class="language-plaintext highlighter-rouge">repo-wiki</code> is an MCP server, and <code class="language-plaintext highlighter-rouge">release-agent</code> an A2A agent.</p>
 
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>skill baearei… from /dir/127.0.0.1:18888
-No remote records found
-Record signature is: trusted
+<p>Every filter above reads the node’s index, which is that node’s own conclusion. When you do not want to take a node’s word for it, because it is someone else’s node or because the install matters, <code class="language-plaintext highlighter-rouge">dirctl verify</code> checks on your machine instead. It fetches the record’s signatures from the node and verifies them locally with Sigstore (<code class="language-plaintext highlighter-rouge">--from-server</code> asks for the node’s cached result instead), and it can require a specific key or keyless signer, which no search filter expresses:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Re-check the signature on this machine, and accept it only</span>
+<span class="c"># if one of example.com's GitHub workflows made it</span>
+dirctl verify &lt;cid&gt; <span class="se">\</span>
+  <span class="nt">--oidc-issuer</span> https://token.actions.githubusercontent.com <span class="se">\</span>
+  <span class="nt">--oidc-subject</span> <span class="s1">'^https://github\.com/example/'</span>
 </code></pre></div></div>
 
-<p><strong>What this shows:</strong> the platform announces a record once. Another organization’s node finds it on the network, copies it with its signature and checks who signed it. Your <code class="language-plaintext highlighter-rouge">repo-wiki</code> and <code class="language-plaintext highlighter-rouge">my-notes</code> stay unseen, because nobody announced them.</p>
+<p>The operator has the last word. An evaluation policy reads what the node knows about each record, including the keyless signer’s identity and the claims’ status, and stores a verdict; a policy at the search operation then decides which verdicts a query may return. On the platform, only what the organization’s workflows signed and its teams own is discoverable:</p>
 
-<blockquote>
-  <p><strong>NOTE:</strong> In this lab, the nodes peer and copy without authentication. Trust between organizations comes from SPIFFE, which requires a configured SPIRE server.</p>
-</blockquote>
+<div class="language-yaml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="na">policy</span><span class="pi">:</span>
+  <span class="na">evaluations</span><span class="pi">:</span>
+    <span class="c1"># One verdict per record: signed by example.com's CI, owned by an example.com team</span>
+    <span class="pi">-</span> <span class="na">provider</span><span class="pi">:</span> <span class="s">cel</span>
+      <span class="na">name</span><span class="pi">:</span> <span class="s">vouched-by-example</span>
+      <span class="na">expressions</span><span class="pi">:</span>
+        <span class="pi">-</span> <span class="s1">'</span><span class="s">meta.signature.status</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">SignatureStatus.SIGNATURE_STATUS_VERIFIED'</span>
+        <span class="pi">-</span> <span class="s1">'</span><span class="s">meta.signature.signer_issuer</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">"https://token.actions.githubusercontent.com"'</span>
+        <span class="pi">-</span> <span class="s1">'</span><span class="s">meta.signature.signer_identity.startsWith("https://github.com/example/")'</span>
+        <span class="pi">-</span> <span class="s1">'</span><span class="s">meta.identity.owner.status</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">ClaimStatus.CLAIM_STATUS_VERIFIED'</span>
+        <span class="pi">-</span> <span class="s1">'</span><span class="s">meta.identity.owner.subject.startsWith("did:web:example.com:")'</span>
 
-<hr />
+  <span class="na">operations</span><span class="pi">:</span>
+    <span class="c1"># Searches and the catalog return only records with that verdict</span>
+    <span class="pi">-</span> <span class="na">provider</span><span class="pi">:</span> <span class="s">cel</span>
+      <span class="na">name</span><span class="pi">:</span> <span class="s">search-vouched-only</span>
+      <span class="na">op</span><span class="pi">:</span> <span class="pi">[</span><span class="s2">"</span><span class="s">search"</span><span class="pi">]</span>
+      <span class="na">mode</span><span class="pi">:</span> <span class="s">enforce</span>
+      <span class="na">expressions</span><span class="pi">:</span>
+        <span class="pi">-</span> <span class="s1">'</span><span class="s">verdicts["cel:vouched-by-example"].compliant_and_current'</span>
+</code></pre></div></div>
 
-<h2 id="5-discover">5. Discover</h2>
+<p>The search policy is compiled into every search and catalog query. Once the first evaluation pass has covered the index, it fails closed, hiding records not yet evaluated, and no caller filter can lift it. “Only checked records are discoverable” becomes a property of the node, not a habit of careful users.</p>
 
-<p>Discovering agentic resources can be done through different interfaces depending on who or what is asking. People may use the CLI, applications may rely on SDKs, while agents and harnesses may interact over MCP.</p>
+<p>Natural-language search ignores structured and trust filters, so it is for exploring, not gating. Network search has no trust filters either: trust is applied after the copy, by local search. Sharing beyond your organization relies on exactly that.</p>
 
-<h3 id="51-with-the-cli">5.1 With the CLI</h3>
+<h2 id="crossing-organizations-announce-find-copy">Crossing organizations: announce, find, copy</h2>
 
-<p><strong>When:</strong> you look for a resource from a terminal or a script.</p>
+<p>Sharing across organizations is three acts, and keeping them apart keeps it safe.</p>
 
-<p><strong>Input</strong></p>
+<pre><code class="language-mermaid">flowchart LR
+    subgraph ORG["example.com"]
+        PLATFORM[("&lt;b&gt;Platform node&lt;/b&gt;&lt;br/&gt;release-notes")]
+        DID["&lt;b&gt;DID document&lt;/b&gt;&lt;br/&gt;the team's public keys"]
+    end
+    NETWORK(["&lt;b&gt;Peer network&lt;/b&gt;&lt;br/&gt;CIDs and labels only"])
+    subgraph PARTNER_ORG["Partner organization"]
+        PARTNER[("&lt;b&gt;Partner node&lt;/b&gt;&lt;br/&gt;its own policy")]
+    end
 
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Find skills on your laptop's node that you can trust, in one query:</span>
-<span class="c">#   --trusted   provenance: the record has a signature that verifies</span>
-<span class="c">#   --safe      scans: a security scanner checked the record and reported it safe</span>
-<span class="c">#   --module    type: the record is an Agent Skill</span>
-dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> search <span class="se">\</span>
+    PLATFORM -.-&gt;|"1. announce"| NETWORK
+    NETWORK -.-&gt;|"2. find: a pointer to the CID"| PARTNER
+    PLATFORM ==&gt;|"3. copy: record, signature, claim"| PARTNER
+    DID --&gt;|"4. verify the ownership claim"| PARTNER
+
+    classDef dirnode fill:#0251af,stroke:#0251af,color:#f3f6fd
+    classDef network fill:#fbaf46,stroke:#fbaf46,color:#03142b
+    classDef keys fill:#03142b,stroke:#0251af,color:#f3f6fd
+    class PLATFORM,PARTNER dirnode
+    class NETWORK network
+    class DID keys
+</code></pre>
+
+<p>To announce, the platform runs <code class="language-plaintext highlighter-rouge">dirctl routing publish</code>. The node advertises the CID in the peer network’s DHT and gossips the record’s labels (skill, domain and module names, locator types), never its content. Every peer sees it, not just a chosen partner, and it stays announced, re-sent every 36 hours by default, until withdrawn. The platform announces <code class="language-plaintext highlighter-rouge">release-notes</code>; <code class="language-plaintext highlighter-rouge">repo-wiki</code> stays unannounced.</p>
+
+<p>To find, the partner runs <code class="language-plaintext highlighter-rouge">dirctl routing search</code>. It matches only those four label types, exactly or, for skills, domains and modules, by hierarchical prefix, and never returns its own node’s records. Each result is a pointer: a CID, the providing peer and its addresses, and a score. Nothing in it is trusted yet.</p>
+
+<p>To copy, the partner pipes the results into <code class="language-plaintext highlighter-rouge">sync create</code>, which creates one copy job per providing peer, at the Directory address that peer advertises, for exactly those CIDs:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># On the partner's node: find Agent Skills that peers announced,</span>
+<span class="c"># and copy exactly those records</span>
+dirctl routing search <span class="nt">--module</span> core/language_model/agentskills <span class="nt">--output</span> json <span class="se">\</span>
+  | dirctl <span class="nb">sync </span>create <span class="nt">--stdin</span>
+</code></pre></div></div>
+
+<p>The signature, the public key and the ownership claim come along. The partner’s node verifies the signature itself and resolves <code class="language-plaintext highlighter-rouge">did:web:example.com:teams:platform-tools</code> by fetching the team’s DID document from example.com itself, at <code class="language-plaintext highlighter-rouge">https://example.com/teams/platform-tools/did.json</code>, so the proof of ownership does not depend on which node delivered the copy. The partner can then search with <code class="language-plaintext highlighter-rouge">--owner 'did:web:example.com:*' --owner-verified</code>, pin the signer with <code class="language-plaintext highlighter-rouge">dirctl verify</code>, and apply its own policy.</p>
+
+<p>In Directory’s <a href="https://dir.agntcy.org/latest/dir/dir-choosing-a-setup/">own terms</a>, discovery moves only CIDs and labels; retrieval moves the record bytes. Announcing controls who can find a record, not who can fetch it. A networked node serves any stored record by CID unless a pull policy refuses it, and a peer allowed to sync reads the node’s whole registry, so unannounced is not private.</p>
+
+<p>Fetching is access control. Between organizations, SPIRE federation authenticates nodes over mutual TLS, and per-method rules decide what a foreign trust domain may call. SPIFFE governs which node may fetch, not which record to trust; the signature and the ownership claim still make <code class="language-plaintext highlighter-rouge">release-notes</code> trustworthy. <a href="/technical/security/directory/2026/02/25/directory-federation.html">Directory Federation</a> walks through the supported setup, on Kubernetes with SPIRE.</p>
+
+<p>What remains is how each caller reaches the records.</p>
+
+<h2 id="every-interface-every-harness">Every interface, every harness</h2>
+
+<p>One index, many doors: each interface suits a different caller, and all read the same records under the same node policies.</p>
+
+<p>People use <code class="language-plaintext highlighter-rouge">dirctl</code>. Applications use the Go, Python, JavaScript and Rust SDKs over the same gRPC API, and can publish their own A2A card at startup for other agents to discover and delegate to, as the <a href="https://github.com/agntcy/dir-sdk-python/blob/v1.9.2/examples/example.py">Python</a> and <a href="https://github.com/agntcy/dir-sdk-javascript/blob/v1.9.2/examples/example.js">JavaScript</a> SDK examples show.</p>
+
+<p>Agents use <a href="https://github.com/agntcy/dir-mcp">dir-mcp</a>, an MCP server with twelve tools, such as search, pull and verify, against one node. It sees only that node, so it belongs on your local one. Its search has no trust filters: asked for “trusted skills”, the model verifies each CID itself, while the node’s search policy still applies. <a href="/technical/2026/09/22/dir-mcp-marketplace-plugins.html">Native marketplace plugins</a> covers the setup.</p>
+
+<p>Over HTTP, a node’s gateway, on by default in the daemon and enabled by the operator on a deployed node, serves an AI Catalog-style document at <code class="language-plaintext highlighter-rouge">/.well-known/ai-catalog.json</code> and an ARD-style list that filters by trust, safety, ownership and tags. Entries carry the resource’s own card or skill, its trust status and, once a signature is verified, a trust manifest naming the signer.</p>
+
+<p><code class="language-plaintext highlighter-rouge">dirctl install</code> closes the loop, writing each record into every detected coding agent’s native format, a skill folder or an MCP server entry, across twelve agents. A2A records are refused: agents are discovered and delegated to, not installed. Feed install from a search that checks:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Skills and MCP servers that example.com teams own and sign, with scans</span>
+<span class="c"># that found nothing unsafe, into Claude Code for this repository</span>
+dirctl search <span class="se">\</span>
+  <span class="nt">--module</span> core/language_model/agentskills <span class="se">\</span>
+  <span class="nt">--module</span> integration/mcp <span class="se">\</span>
+  <span class="nt">--owner</span> <span class="s1">'did:web:example.com:*'</span> <span class="se">\</span>
+  <span class="nt">--owner-verified</span> <span class="se">\</span>
   <span class="nt">--trusted</span> <span class="se">\</span>
   <span class="nt">--safe</span> <span class="se">\</span>
-  <span class="nt">--module</span> core/language_model/agentskills <span class="se">\</span>
-  <span class="nt">--format</span> record <span class="se">\</span>
-  <span class="nt">--output</span> json <span class="se">\</span>
-  | jq <span class="nt">-r</span> <span class="s1">'map(.data) | sort_by(.name)[] | "\(.name): \(.description)"'</span>
+  <span class="nt">-o</span> raw <span class="se">\</span>
+  | dirctl <span class="nb">install</span> <span class="nt">--agents</span> claude-code <span class="nt">--project</span> <span class="nt">--yes</span>
 </code></pre></div></div>
 
-<p><strong>Output</strong></p>
+<p>The resources are then ready for the next agent session. In CI, a step before the agent can check every record a project lists for a verified owner under example.com and a signature from the organization’s workflows, and install them only if all pass. The agent starts with exactly what the organization vouches for, and a sandbox such as <a href="/technical/2026/11/30/shadi-kyvvu-coding-agent.html">SHADI</a> limits what it can reach.</p>
 
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>pr-review: Reviews a pull request against the team's checklist and lists what must change before merge.
-release-notes: Drafts release notes from merged pull requests, grouped by feature, fix and breaking change.
+<p>Agents are reached rather than installed. A coding agent that needs a release cut finds <code class="language-plaintext highlighter-rouge">release-agent</code> the same way, through search or dir-mcp, and delegates the task over A2A to the address its card names. Clients that speak A2A need the card itself, and <code class="language-plaintext highlighter-rouge">dirctl export</code> writes it from a search that checks:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># The AgentCards of A2A agents that example.com teams own and sign,</span>
+<span class="c"># one file per agent, for A2A clients to connect with</span>
+dirctl <span class="nb">export</span> <span class="se">\</span>
+  <span class="nt">--format</span> a2a <span class="se">\</span>
+  <span class="nt">--output-dir</span> ./agent-cards <span class="se">\</span>
+  <span class="nt">--module</span> integration/a2a <span class="se">\</span>
+  <span class="nt">--owner</span> <span class="s1">'did:web:example.com:*'</span> <span class="se">\</span>
+  <span class="nt">--owner-verified</span> <span class="se">\</span>
+  <span class="nt">--trusted</span>
 </code></pre></div></div>
 
-<p>Your node holds four records, and each filter leaves some of them out:</p>
+<p>The gateway’s AI Catalog lists the same agents under its A2A entry, so a client that reads the catalog finds them without <code class="language-plaintext highlighter-rouge">dirctl</code> at all.</p>
 
-<table>
-  <thead>
-    <tr>
-      <th>Filter</th>
-      <th>Leaves out</th>
-      <th>Why</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code class="language-plaintext highlighter-rouge">--trusted</code></td>
-      <td><code class="language-plaintext highlighter-rouge">my-notes</code></td>
-      <td>You never signed it</td>
-    </tr>
-    <tr>
-      <td><code class="language-plaintext highlighter-rouge">--safe</code></td>
-      <td><code class="language-plaintext highlighter-rouge">repo-wiki</code></td>
-      <td>It was not scanned: the lab runs the skill scanner only</td>
-    </tr>
-    <tr>
-      <td><code class="language-plaintext highlighter-rouge">--module</code></td>
-      <td><code class="language-plaintext highlighter-rouge">repo-wiki</code></td>
-      <td>It is an MCP server</td>
-    </tr>
-  </tbody>
-</table>
+<h2 id="closing-thoughts">Closing thoughts</h2>
 
-<p><strong>What this shows:</strong> one query combines whether a record is signed, whether it was scanned, and what kind of resource it is.</p>
+<p>Go back to the skill your agent loaded this morning. With a signed, claimed record behind it, each question has an answer a machine can check. Who published it is an ownership claim checked against the owner’s own keys, and a signature you can pin to the workflow that built it. Whether it changed is its CID. Who else can see it comes down to which nodes hold it, whether it was announced, and whom those nodes let in.</p>
 
-<blockquote>
-  <p><strong>NOTE:</strong> <code class="language-plaintext highlighter-rouge">--trusted</code> tells you that a signature verifies, not who signed. To check the signer, verify the record against the team’s public key, as in 2.1, or against an OIDC identity when it was signed without a key: <code class="language-plaintext highlighter-rouge">dirctl verify &lt;cid&gt; --oidc-issuer &lt;issuer&gt; --oidc-subject &lt;identity&gt;</code>.</p>
-</blockquote>
-
-<h3 id="52-with-mcp-in-a-harness">5.2 With MCP, in a Harness</h3>
-
-<p><strong>When:</strong> you ask your coding agent what you can use.</p>
-
-<p>This allows harnesses to interact with the Directory Node through the MCP protocol, enabling them to discover and use agentic resources programmatically.</p>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># dir-mcp, added to Claude Code for this folder, pointed at your laptop's node</span>
-claude mcp add agntcy-dir <span class="se">\</span>
-  <span class="nt">--scope</span> project <span class="se">\</span>
-  <span class="nt">-e</span> <span class="nv">DIRECTORY_CLIENT_SERVER_ADDRESS</span><span class="o">=</span><span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> <span class="se">\</span>
-  <span class="nt">-e</span> <span class="nv">DIRECTORY_CLIENT_AUTH_MODE</span><span class="o">=</span>insecure <span class="se">\</span>
-  <span class="nt">-e</span> <span class="nv">DIR_MCP_DAEMON</span><span class="o">=</span><span class="nb">false</span> <span class="se">\</span>
-  <span class="nt">-e</span> <span class="nv">OASF_API_VALIDATION_SCHEMA_URL</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PLATFORM_SCHEMA</span><span class="s2">"</span> <span class="se">\</span>
-  <span class="nt">--</span> <span class="s2">"</span><span class="nv">$LAB</span><span class="s2">/bin/dir-mcp"</span>
-
-<span class="c"># Run a claude prompt to check available agentic resources</span>
-claude <span class="nt">-p</span> <span class="s2">"using the agntcy-dir MCP server, show me all trusted agent skills"</span> <span class="se">\</span>
-  <span class="nt">--mcp-config</span> .mcp.json <span class="se">\</span>
-  <span class="nt">--allowedTools</span> <span class="s2">"mcp__agntcy-dir"</span>
-</code></pre></div></div>
-
-<p><strong>Output</strong></p>
-
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Added stdio MCP server agntcy-dir with command: …/.lab/bin/dir-mcp  to project config
-File modified: …/.lab/.mcp.json
-
-# Agent skills in the agntcy-dir
-The directory has **4 records**...
-| Skill | Version | What it does | Visibility |
-</code></pre></div></div>
-
-<p><strong>What this shows:</strong> your agent finds your own resources and the organization’s through its local node, over a standard protocol.</p>
-
-<h3 id="53-with-ai-catalog-or-ard-apis">5.3 With AI Catalog or ARD APIs</h3>
-
-<p><strong>When:</strong> an agent or tool that speaks no Directory API wants to discover resources over HTTP.</p>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># The platform's AI Catalog, from its well-known URL</span>
-curl <span class="nt">-s</span> <span class="s2">"</span><span class="nv">$PLATFORM_CATALOG</span><span class="s2">/.well-known/ai-catalog.json"</span> <span class="se">\</span>
-  | jq <span class="nt">-r</span> <span class="s1">'.entries[].displayName'</span>
-
-<span class="c"># The MCP Servers catalog, from its link: each entry's trust status and trust manifest</span>
-curl <span class="nt">-s</span> <span class="s2">"</span><span class="si">$(</span>curl <span class="nt">-s</span> <span class="s2">"</span><span class="nv">$PLATFORM_CATALOG</span><span class="s2">/.well-known/ai-catalog.json"</span> <span class="se">\</span>
-    | jq <span class="nt">-r</span> <span class="s1">'.entries[] | select(.displayName == "MCP Servers") | .url'</span><span class="si">)</span><span class="s2">"</span> <span class="se">\</span>
-  | jq <span class="nt">-r</span> <span class="s1">'.entries[] | [.displayName,
-      "trusted=\(.extensions["org.agntcy.dir.trust.v1.Status"].trusted)",
-      "trustManifest=\(.trustManifest.attestations | map(.type) | join(","))"] | join("  ")'</span>
-</code></pre></div></div>
-
-<p><strong>Output</strong></p>
-
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>A2A Agents
-MCP Servers
-Agent Skills
-Agent Skill Bundles
-repo-wiki  trusted=true  trustManifest=publisher-identity
-</code></pre></div></div>
-
-<p><strong>What this shows:</strong> the platform also publishes its catalog in an open format, from a well-known URL. Each signed entry carries the record’s content, its trust status, and a trust manifest that holds the team’s signature.</p>
-
-<hr />
-
-<h2 id="6-use">6. Use</h2>
-
-<p><strong>When:</strong> you want a resource in the harness you already use.</p>
-
-<p><strong>Input</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># A skill and an MCP server from your laptop's node, installed into Claude Code for the local project</span>
-<span class="nb">printf</span> <span class="s1">'release-notes\nrepo-wiki\n'</span> <span class="se">\</span>
-  | dirctl <span class="nt">--server-addr</span> <span class="s2">"</span><span class="nv">$LAPTOP</span><span class="s2">"</span> <span class="nb">install</span> <span class="se">\</span>
-      <span class="nt">--agents</span> claude-code <span class="se">\</span>
-      <span class="nt">--project</span> <span class="se">\</span>
-      <span class="nt">--yes</span> <span class="se">\</span>
-  | <span class="nb">sed</span> <span class="nt">-n</span> <span class="s1">'/=== Summary ===/,$p'</span>
-
-<span class="c"># Claude Code uses the MCP server it just got</span>
-claude <span class="nt">-p</span> <span class="s2">"Use repo-wiki to tell me, in three bullets, what agntcy/dir's dirctl import command does"</span> <span class="se">\</span>
-  <span class="nt">--mcp-config</span> .mcp.json <span class="se">\</span>
-  <span class="nt">--allowedTools</span> <span class="s2">"mcp__agntcy-dir,mcp__repo-wiki"</span>
-</code></pre></div></div>
-
-<p><strong>Output</strong></p>
-
-<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>=== Summary ===
-Record: release-notes:1.0.0
-  added     skill …/.lab/.claude/skills/release-notes/SKILL.md  (Claude Code)
-
-Record: repo-wiki:1.0.0
-  added     mcp   …/.lab/.mcp.json  (Claude Code)
-
-Tally: 2 added
-
-Per the repo-wiki for `agntcy/dir`:
-
-- **What it does:** `dirctl import` ingests external...
-</code></pre></div></div>
-
-<p><strong>What this shows:</strong> one command installs each record in the harness’s own format: a skill folder or an MCP server entry, and makes them available for the agent to use immediately.</p>
-
-<hr />
-
-<h2 id="7-clean-up-the-environment">7. Clean up the environment</h2>
-
-<p>The following command cleans up the environment set up for this lab:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> <span class="s2">"</span><span class="nv">$DEMO</span><span class="s2">/teardown.sh"</span>
-</code></pre></div></div>
-
-<hr />
+<p>Three decisions stay with you. Whose signatures and which owners count: write them down as a node policy or a <code class="language-plaintext highlighter-rouge">verify</code> pin, not <code class="language-plaintext highlighter-rouge">--trusted</code> alone. Which fields must be searchable: put them in annotations, not only in module data. What you announce: announcing governs discovery, and access control governs retrieval. Get those right, and the same record travels from a laptop to a partner without anyone taking it on faith.</p>
 
 <h2 id="references">References</h2>
 
 <ul>
-  <li><a href="https://github.com/agntcy/dir">Directory</a></li>
-  <li><a href="https://github.com/agntcy/dir-mcp">dir-mcp</a></li>
-  <li><a href="https://github.com/agntcy/oasf">OASF</a></li>
-  <li><a href="/technical/security/directory/2026/02/25/directory-federation.html">Directory Federation</a></li>
+  <li><a href="https://github.com/agntcy/dir">AGNTCY Directory</a>, its <a href="https://dir.agntcy.org/latest/dir/dir-component-trust-model/">trust model</a>, <a href="https://dir.agntcy.org/latest/dir/dir-component-identity/">identity and ownership claims</a> and <a href="https://dir.agntcy.org/latest/dir/dir-content-policy-enforcement/">content policies</a></li>
+  <li><a href="https://github.com/agntcy/dir-mcp">dir-mcp</a> and <a href="https://github.com/agntcy/oasf">OASF</a></li>
+  <li><a href="/technical/2026/02/19/dir-v1.html">Directory v1</a></li>
   <li><a href="/technical/2026/06/17/ai-catalog-over-directory.html">ARD over Agent Directory</a></li>
-</ul>]]></content><author><name>Ramiz Polic</name></author><category term="technical" /><category term="directory" /><category term="oasf" /><category term="dirctl" /><category term="mcp" /><category term="agent-skills" /><category term="federation" /><category term="developer-experience" /><summary type="html"><![CDATA[Teams need a simple way to share and find agentic resources, whether they run locally, belong to their organization, or come from partners. AGNTCY connects these resources across platforms so people and applications can discover what is available and use it in their workflows. Teams publish resources through their existing tools and workflows. Each resource is described once in a standard format, making it discoverable through different interfaces without maintaining separate listings. This lab demonstrates that approach across local, organizational, and federated environments.]]></summary></entry></feed>
+  <li><a href="/technical/security/directory/2026/02/25/directory-federation.html">Directory Federation</a></li>
+</ul>
+
+<hr />
+
+<p><em>Have questions? Join our <a href="https://join.slack.com/t/agntcy/shared_invite/zt-3xozr6nzq-i6LXv2P8l2kVW4_Prnny2w">Slack community</a> or check out our <a href="https://github.com/agntcy">GitHub</a>.</em></p>]]></content><author><name>Ramiz Polic</name></author><category term="technical" /><category term="directory" /><category term="oasf" /><category term="agent-skills" /><category term="mcp" /><category term="a2a" /><category term="identity" /><category term="supply-chain" /><category term="federation" /><category term="ai-catalog" /><summary type="html"><![CDATA[The skill your coding agent loaded this morning came from somewhere. Who published it, has it changed since anyone looked, and who else can see it? Too often the answers live in a chat thread and someone’s memory, nowhere a machine can check. An agentic resource, whether an Agent Skill, an MCP server or an A2A agent, should be described once, signed where it is built, tied to an owner who can prove who they are, and re-checked wherever it lands. The same record then serves your laptop, your platform and your partners, and search becomes the place where each environment applies its own trust policy. This post follows one skill, release-notes, from the team that writes it to a partner that uses it, with AGNTCY Directory.]]></summary></entry></feed>
