@@ -1,9 +1,0 @@
-# How dirctl import describes the team's resources: its authors, and a fixed OASF skill and
-# domain (the static enricher), so the import needs no LLM.
-authors: ["Platform Tools team"]
-enricher:
-  static:
-    skills:
-      - { name: software_engineering/code_documentation/project_documentation, id: 60802 }
-    domains:
-      - { name: technology/software_engineering, id: 102 }
