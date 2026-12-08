@@ -41,6 +41,7 @@ exclude = [
     'fonts\.googleapis\.com',
     'fonts\.gstatic\.com',
     'w3\.org',
+    'musl\.libc\.org',  # Frequently times out from CI runners
 ]
 
 # Exclude paths (regex patterns relative to the input)
